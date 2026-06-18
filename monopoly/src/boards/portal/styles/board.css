@@ -1,0 +1,4 @@
+/* Portal board skin */
+body.theme-portal{--tile-paper:#f7f7f7;--tile-corner:#ffffff;--tile-font:"Bahnschrift","DIN Alternate","Arial Narrow","Roboto Condensed",Arial,sans-serif;--logo-font:"Bahnschrift","DIN Alternate","Arial Narrow","Roboto Condensed",Arial,sans-serif;--ui-font:"Bahnschrift","DIN Alternate","Arial Narrow","Roboto Condensed",Arial,sans-serif}
+body.theme-portal .logo{text-shadow:0 0 14px #68d8ffcc;letter-spacing:-.9px}
+body.theme-portal .center-map{background-image:url("../assets/images/board.jpg")}

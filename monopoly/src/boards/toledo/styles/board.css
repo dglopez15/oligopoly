@@ -1,0 +1,4 @@
+/* Toledo board skin */
+body.theme-toledo{--tile-paper:#efe4c9;--tile-corner:#f3ead3;--tile-font:Georgia,"Palatino Linotype",serif;--logo-font:Georgia,"Palatino Linotype",serif;--ui-font:Georgia,"Palatino Linotype",serif}
+body.theme-toledo .logo{text-shadow:0 4px 18px #000b;letter-spacing:-.4px}
+body.theme-toledo .center-map{background-image:url("../assets/images/board.png")}

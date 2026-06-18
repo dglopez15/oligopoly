@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Oligopoly</title>
+<link rel="stylesheet" href="src/common/styles/base.css"/>
+<link rel="stylesheet" href="src/boards/toledo/styles/board.css"/>
+<link rel="stylesheet" href="src/boards/portal/styles/board.css"/>
+</head>
+<body>
+
+<div id="setupOverlay" class="setup-overlay">
+  <div class="setup-card">
+    <h2>Configurar partida</h2>
+    <p>Elige tablero y jugadores antes de empezar. Durante la partida el tablero queda bloqueado.</p>
+    <div class="setup-grid">
+      <div class="setup-field">
+        <label for="setupBoardTheme">Tablero</label>
+        <select id="setupBoardTheme" onchange="previewSetupTheme()">
+          <option value="toledo" selected>Toledo</option>
+          <option value="portal">Portal / Aperture</option>
+        </select>
+      </div>
+      <div class="setup-field">
+        <label for="setupPlayerCount">Número de jugadores</label>
+        <select id="setupPlayerCount" onchange="updateSetupNames()">
+          <option value="2">2 jugadores</option>
+          <option value="3">3 jugadores</option>
+          <option value="4" selected>4 jugadores</option>
+        </select>
+      </div>
+    </div>
+    <div class="setup-names">
+      <div class="setup-field setup-name-row" data-player="0"><label>Jugador 1</label><div class="setup-player-controls"><input id="setupP0Name" value="Tú"><select id="setupP0Type" disabled><option value="human" selected>Humano local</option></select></div></div>
+      <div class="setup-field setup-name-row" data-player="1"><label>Jugador 2</label><div class="setup-player-controls"><input id="setupP1Name" value="IA 1"><select id="setupP1Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
+      <div class="setup-field setup-name-row" data-player="2"><label>Jugador 3</label><div class="setup-player-controls"><input id="setupP2Name" value="IA 2"><select id="setupP2Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
+      <div class="setup-field setup-name-row" data-player="3"><label>Jugador 4</label><div class="setup-player-controls"><input id="setupP3Name" value="IA 3"><select id="setupP3Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
+    </div>
+    <div id="setupThemePreview" class="setup-theme-preview"></div>
+    <div class="setup-actions">
+      <button class="primary" onclick="startConfiguredGame()">Empezar partida</button>
+    </div>
+  </div>
+</div>
+
+<div id="globalBoard" class="app global-board">
+<nav class="board-tools" aria-label="Controles">
+  <button class="tool-btn tool-btn-text primary" onclick="showSetup()" title="Nueva partida" aria-label="Nueva partida"><span>Nueva partida</span></button>
+  <button class="tool-btn tool-btn-text" onclick="showHelp()" title="Reglas" aria-label="Reglas"><span>Reglas</span></button>
+  <details class="audio-menu">
+    <summary class="tool-btn" title="Ajustes" aria-label="Ajustes">
+      <img class="settings-img" src="src/common/assets/icons/settings.svg" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <span class="tool-icon settings-fallback" style="display:none"></span>
+    </summary>
+    <div class="audio-panel">
+      <label>FX <input id="sfxVol" type="range" min="0" max="100" value="65" oninput="updateAudioVolumes()"><span id="sfxVolLabel">65</span></label>
+      <label>Musica <input id="musicVol" type="range" min="0" max="100" value="35" oninput="updateAudioVolumes()"><span id="musicVolLabel">35</span></label>
+      <label>IA <select id="difficulty"><option value="easy">Sencilla</option><option value="medium" selected>Media</option><option value="hard">Avanzada</option></select></label>
+      <label>Curva <input id="statsEveryInput" type="number" min="1" max="20" value="4"></label>
+      <button class="settings-action" onclick="toggleFullscreen()">Pantalla completa</button>
+      <button class="settings-action" onclick="downloadMatchStatsCsv()">Exportar CSV stats</button>
+    </div>
+  </details>
+</nav>
+<main class="board-wrap">
+  <div id="cornerPlayers" class="corner-players"></div>
+  <div id="board" class="board">
+    <div class="center">
+      <div class="center-map"></div>
+      <div class="center-vignette"></div>
+      <div class="logo">TOLEDO<br/>TYCOON<small>pulsa los dados para tirar</small></div>
+      <div id="tilePop" class="tile-pop">
+        <div id="popColor" class="pop-color"></div>
+        <div class="pop-body">
+          <div id="popName" class="pop-name"></div>
+          <div id="popSub" class="pop-sub"></div>
+          <div id="popActions" class="pop-actions"></div>
+        </div>
+      </div>
+      <div id="turnActionsCard" class="turn-actions-card">
+        <h3>Fin de turno</h3>
+        <p>Ya has resuelto la casilla. Puedes negociar o terminar.</p>
+        <div class="actions">
+          <button onclick="openTradeModal()">Negociar</button>
+          <button class="primary" onclick="endTurn()">Terminar turno</button>
+        </div>
+      </div>
+      <div class="dicebox" id="diceBox" onclick="rollDice()">
+        <div id="die1" class="die"></div>
+        <div id="die2" class="die"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<aside class="side">
+  <section class="panel">
+    <h2>Turno</h2>
+    <div id="turnInfo" class="help"></div>
+    <div class="actions">
+      <button id="rollBtn" class="primary" onclick="rollDice()">Tirar dados</button>
+      <button id="buyBtn" class="good" onclick="buyCurrent()" disabled>Comprar</button>
+      <button id="auctionBtn" onclick="auctionCurrent()" disabled>Subastar</button>
+      <button id="endBtn" onclick="endTurn()" disabled>Terminar turno</button>
+    </div>
+    <div class="small" style="margin-top:8px">Los dados grandes del centro también sirven para tirar.</div>
+  </section>
+
+  <section class="panel">
+    <h2>Jugadores</h2>
+    <div id="playersList" class="players-list"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Construir</h2>
+    <div class="small">Solo en grupos completos. Casas equilibradas. 5 casas = hotel.</div>
+    <div id="buildList" class="props" style="margin-top:8px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Capital</h2>
+    <svg id="capitalChart" viewBox="0 0 360 280" width="100%" height="280" style="margin-top:4px;background:#0c0f14;border:1px solid #2d3442;border-radius:14px"></svg>
+  </section>
+
+  <section class="panel">
+    <h2>Registro</h2>
+    <div id="log" class="log"></div>
+  </section>
+</aside>
+
+  <section class="owned-under-board">
+    <div class="owned-header">
+      <h2>Tus propiedades</h2>
+      <span>Tarjetas, rendimiento y gestión rápida</span>
+    </div>
+    <div id="ownedCardsBoard" class="owned-card-grid"></div>
+  </section>
+
+</div>
+
+<div id="modal" class="modal"><div class="dialog">
+  <h3 id="modalTitle"></h3>
+  <div id="modalText"></div>
+  <div id="modalActions" class="actions"></div>
+</div></div>
+
+<script src="src/boards/toledo/board.js"></script>
+<script src="src/boards/portal/board.js"></script>
+<script src="src/common/js/game.js"></script>
+</body>
+</html>
