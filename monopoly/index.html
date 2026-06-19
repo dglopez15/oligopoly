@@ -7,19 +7,20 @@
 <link rel="stylesheet" href="src/common/styles/base.css"/>
 <link rel="stylesheet" href="src/boards/toledo/styles/board.css"/>
 <link rel="stylesheet" href="src/boards/portal/styles/board.css"/>
+<link rel="stylesheet" href="src/boards/fallout/styles/board.css"/>
 </head>
 <body>
 
 <div id="setupOverlay" class="setup-overlay">
   <div class="setup-card">
     <h2>Configurar partida</h2>
-    <p>Elige tablero y jugadores antes de empezar. Durante la partida el tablero queda bloqueado.</p>
     <div class="setup-grid">
       <div class="setup-field">
         <label for="setupBoardTheme">Tablero</label>
         <select id="setupBoardTheme" onchange="previewSetupTheme()">
           <option value="toledo" selected>Toledo</option>
           <option value="portal">Portal / Aperture</option>
+          <option value="fallout">Fallout 4</option>
         </select>
       </div>
       <div class="setup-field">
@@ -32,7 +33,7 @@
       </div>
     </div>
     <div class="setup-names">
-      <div class="setup-field setup-name-row" data-player="0"><label>Jugador 1</label><div class="setup-player-controls"><input id="setupP0Name" value="Tú"><select id="setupP0Type" disabled><option value="human" selected>Humano local</option></select></div></div>
+      <div class="setup-field setup-name-row" data-player="0"><label>Jugador 1</label><div class="setup-player-controls"><input id="setupP0Name" value="Jugador 1"><select id="setupP0Type" disabled><option value="human" selected>Humano local</option></select></div></div>
       <div class="setup-field setup-name-row" data-player="1"><label>Jugador 2</label><div class="setup-player-controls"><input id="setupP1Name" value="IA 1"><select id="setupP1Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
       <div class="setup-field setup-name-row" data-player="2"><label>Jugador 3</label><div class="setup-player-controls"><input id="setupP2Name" value="IA 2"><select id="setupP2Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
       <div class="setup-field setup-name-row" data-player="3"><label>Jugador 4</label><div class="setup-player-controls"><input id="setupP3Name" value="IA 3"><select id="setupP3Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
@@ -46,7 +47,7 @@
 
 <div id="globalBoard" class="app global-board">
 <nav class="board-tools" aria-label="Controles">
-  <button class="tool-btn tool-btn-text primary" onclick="showSetup()" title="Nueva partida" aria-label="Nueva partida"><span>Nueva partida</span></button>
+  <button class="tool-btn tool-btn-text primary" onclick="requestNewGame()" title="Nueva partida" aria-label="Nueva partida"><span>Nueva partida</span></button>
   <button class="tool-btn tool-btn-text" onclick="showHelp()" title="Reglas" aria-label="Reglas"><span>Reglas</span></button>
   <details class="audio-menu">
     <summary class="tool-btn" title="Ajustes" aria-label="Ajustes">
@@ -57,7 +58,6 @@
       <label>FX <input id="sfxVol" type="range" min="0" max="100" value="65" oninput="updateAudioVolumes()"><span id="sfxVolLabel">65</span></label>
       <label>Musica <input id="musicVol" type="range" min="0" max="100" value="35" oninput="updateAudioVolumes()"><span id="musicVolLabel">35</span></label>
       <label>IA <select id="difficulty"><option value="easy">Sencilla</option><option value="medium" selected>Media</option><option value="hard">Avanzada</option></select></label>
-      <label>Curva <input id="statsEveryInput" type="number" min="1" max="20" value="4"></label>
       <button class="settings-action" onclick="toggleFullscreen()">Pantalla completa</button>
       <button class="settings-action" onclick="downloadMatchStatsCsv()">Exportar CSV stats</button>
     </div>
@@ -147,6 +147,7 @@
 
 <script src="src/boards/toledo/board.js"></script>
 <script src="src/boards/portal/board.js"></script>
+<script src="src/boards/fallout/board.js"></script>
 <script src="src/common/js/game.js"></script>
 </body>
 </html>

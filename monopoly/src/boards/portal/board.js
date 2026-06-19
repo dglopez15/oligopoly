@@ -57,6 +57,7 @@
     music: "src/boards/portal/assets/music/background.mp3",
     bodyClass: "theme-portal",
     playerColors: ['#0b3d91','#d97706','#7ddcff','#ffd166'],
+    activeTokenGlow: '#ff9a32',
     cardBg: '#fafafa',
     cardBorder: '#1d2933',
     pageBg: '#101720',

@@ -57,6 +57,7 @@
     music: "src/boards/toledo/assets/music/background.mp3",
     bodyClass: "theme-toledo",
     playerColors: ['#8b1e24','#c49a3a','#2f6f4e','#4f6f8f'],
+    activeTokenGlow: '#ffd86f',
     cardBg: '#efe4c9',
     cardBorder: '#2b1b13',
     pageBg: '#1c1410',

@@ -33,7 +33,6 @@ button.primary{background:linear-gradient(135deg,#e8bd55,#be8730);color:#191209}
 button.good{background:#236f45}
 button.danger{background:#6b2630}
 
-
 .setup-overlay,.setup-overlay *{font-family:Helvetica,Arial,sans-serif!important}
 
 .setup-overlay{position:fixed;inset:0;background:radial-gradient(circle at 30% 0%,var(--page-bg-glow) 0,var(--page-bg) 45%,#050608 100%);z-index:99999;display:grid;place-items:center;padding:24px}
@@ -88,13 +87,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @keyframes diceReadyPulse{0%,100%{filter:drop-shadow(0 14px 20px #0009)}50%{filter:drop-shadow(0 22px 34px #000c)}}
 .die{width:72px;height:72px;border-radius:18px;background:#fffdf6;color:#111;position:relative;box-shadow:0 15px 26px #0009,inset 0 -7px 0 #d4c8af,inset 0 4px 0 #fff;transition:transform .22s cubic-bezier(.18,.9,.22,1.25),width .35s ease,height .35s ease,border-radius .35s ease;cursor:pointer;opacity:1}
 .die.disabled{cursor:not-allowed;opacity:1}
-.die.rolling{animation:diceRoll .72s cubic-bezier(.22,.9,.35,1.18) 2}
 .pip{position:absolute;width:13%;height:13%;background:#111;border-radius:50%;box-shadow:inset 0 1px 0 #000;opacity:1}
 .die.ready .pip{width:12%;height:12%}
 .pip.tl{left:23%;top:23%}.pip.tc{left:43.5%;top:23%}.pip.tr{right:23%;top:23%}
 .pip.ml{left:23%;top:43.5%}.pip.mc{left:43.5%;top:43.5%}.pip.mr{right:23%;top:43.5%}
 .pip.bl{left:23%;bottom:23%}.pip.bc{left:43.5%;bottom:23%}.pip.br{right:23%;bottom:23%}
-@keyframes diceRoll{0%{transform:rotate(0) scale(1)}25%{transform:rotate(160deg) scale(1.14)}55%{transform:rotate(420deg) scale(.9)}100%{transform:rotate(720deg) scale(1)}}
 
 .tile{position:relative;background:var(--tile-paper);color:#111;border:2px solid #101010;border-radius:9px;overflow:visible;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:inset 0 -8px 14px #00000010}
 .tile.corner{background:var(--tile-corner)}
@@ -189,14 +186,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
   height:48px!important;
   --icon-forward:-10px;
 }
-.tile.special .big-icon.icon-community{width:68px!important;height:68px!important}
+.tile.special .big-icon.icon-community{width:60px!important;height:60px!important}
 .tile.special .big-icon.icon-jail{width:70px!important;height:70px!important}
 .tile.special .big-icon.icon-free,
 .tile.special .big-icon.icon-police,
 .tile.special .big-icon.icon-go,
 .tile.special .big-icon.icon-gotojail{width:78px!important;height:78px!important}
-
-
 
 .question{font-size:76px;font-weight:1000;line-height:.9;color:#050505;display:grid;place-items:center}
 .corner .question{font-size:70px}
@@ -257,7 +252,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .card-back p{margin:0;font-size:15px;line-height:1.32;font-weight:800;color:#2f2d27}
 .card-deck-label{font-size:12px;text-transform:uppercase;letter-spacing:.6px;font-weight:1000;color:#5d5140;margin-bottom:2px}
 
-
 .card-pop-icon{width:46px;height:46px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px;padding:4px;box-sizing:border-box}
 .card-pop-deck{font-size:12px;font-weight:900;letter-spacing:.4px;color:#5d5140;text-transform:uppercase;margin-bottom:4px}
 .card-pop-title{font-size:20px;font-weight:1000;line-height:1.05;color:#111}
@@ -306,7 +300,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .debt-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#202632;border:1px solid #333b4a;border-radius:12px;padding:9px}
 .money-float.global{position:fixed;z-index:120;right:auto;top:auto;font-size:15px}
 
-
 .side{grid-column:3;grid-row:1;align-self:center;display:flex;flex-direction:column;gap:12px}
 .panel{background:rgba(23,27,34,.94);border:1px solid #303846;border-radius:18px;padding:14px;box-shadow:0 14px 45px #0006}
 .panel h2{margin:0 0 10px;font-size:16px}
@@ -319,20 +312,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .money-float{position:absolute;right:0;top:-24px;font-size:inherit;font-weight:inherit;animation:moneyFloat 1.2s ease forwards;pointer-events:none;text-shadow:0 2px 6px #000;white-space:nowrap}
 .money-float.pos{color:#75e68a}.money-float.neg{color:#ff6f6f}
 @keyframes moneyFloat{0%{opacity:0;transform:translateY(8px)}18%{opacity:1}74%{opacity:1;transform:translateY(-7px)}100%{opacity:0;transform:translateY(-18px)}}
-@keyframes capitalFade{0%{opacity:.4}100%{opacity:1}}
 .chart-line{fill:none;stroke-width:4}
 .chart-dot{r:2.8}
 .yield-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px;border-radius:11px;background:#202632;border:1px solid #333b4a}
 .yield-row b{font-size:13px}
 
-.trade-card-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;max-height:230px;overflow:auto}
-.trade-card{position:relative;background:#efe4c9;color:#111;border:2px solid #111;border-radius:12px;overflow:hidden;padding:0;cursor:pointer;text-align:center;box-shadow:0 4px 10px #0005}
-.trade-card input{position:absolute;left:6px;top:6px;z-index:3;accent-color:#111}
-.trade-card .mini-bar{height:15px;background:#d6bd82;border-bottom:2px solid #111}
-.trade-card .mini-body{padding:8px 6px 7px}
-.trade-card .mini-name{font-size:11px;font-weight:950;line-height:1.05;min-height:34px;display:flex;align-items:center;justify-content:center}
-.trade-card .mini-price{font-size:12px;font-weight:1000;margin-top:4px}
-.trade-card:has(input:checked){outline:3px solid var(--gold);transform:translateY(-1px)}
 .owned-under-board{grid-column:2;grid-row:2;width:100%;max-width:1000px;margin:0 auto;background:rgba(23,27,34,.78);border:1px solid #303846;border-radius:18px;padding:14px;align-self:start}
 .owned-header{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:10px}
 .owned-header h2{font-size:16px;margin:0}
@@ -362,7 +346,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .reward-coin{position:fixed;z-index:200;color:#f0c15c;font-size:24px;font-weight:1000;pointer-events:none;animation:coinBurst 1.15s ease-out forwards}
 @keyframes coinBurst{0%{opacity:0;transform:translate(0,0) scale(.7)}18%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.15)}}
 .travel-token.direct{transition:none}
-
 
 .yield-row span{font-size:12px;color:#c9ced8}
 .status{font-size:12px;color:var(--muted)}
@@ -396,7 +379,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:1200px){.app{grid-template-columns:1fr}}
 @media(max-width:860px){.board{transform:scale(.82);transform-origin:top left;margin-bottom:-145px}}
 
-
 /* Board interaction polish */
 .app{position:relative}
 .board{transition:transform .42s ease,filter .35s ease;transform-origin:var(--focus-x,50%) var(--focus-y,50%)}
@@ -405,7 +387,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tile.buildable{outline:3px solid rgba(255,204,51,.92);box-shadow:inset 0 0 0 2px rgba(255,255,255,.42),0 0 22px rgba(255,204,51,.68);cursor:pointer}
 .tile.buildable .colorbar{filter:saturate(1.22) brightness(1.1)}
 .panel:has(#buildList){display:none}
-
 
 /* Surgical board card proportions */
 .owned-under-board{background:transparent!important;border:0!important;box-shadow:none!important}
@@ -416,8 +397,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .trade-card .mini-name,.owned-mini-card .mini-name{min-height:0;flex:1;display:flex;align-items:center;justify-content:center}
 .owned-mini-card button{font-size:10px;padding:5px 6px;margin:1px}
 
-
-/* Special chance/community theme colors */
 /* Special chance/community theme colors */
 .tile.special:has(.icon-chance),
 .tile.special:has(.icon-community){
@@ -430,12 +409,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
   filter:var(--special-icon-filter,none);
 }
 
-
 /* Surgical trade cards, motion and dice */
 .die{
   background:var(--dice-bg,#fffdf6)!important;
   color:var(--dice-pip,#111)!important;
   border-radius:var(--dice-radius,18px)!important;
+  box-shadow:0 15px 26px #0009,inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.20)!important;
 }
 .dicebox.ready .die,.dicebox.throwing .die{border-radius:var(--dice-ready-radius,var(--dice-radius,25px))!important}
 .pip{background:var(--dice-pip,#111)!important}
@@ -459,11 +438,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .trade-card .mini-name{min-height:0!important;flex:1!important;display:flex!important;align-items:center!important;justify-content:center!important;font-size:11px!important;font-weight:1000!important;line-height:1.05!important}
 .trade-card .mini-price{font-size:11px!important;color:#2e2a22!important;margin:5px 0!important;font-weight:800!important}
 
-
 /* Local hotseat setup */
 .setup-player-controls{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center}
 @media(max-width:760px){.setup-player-controls{grid-template-columns:1fr}}
-
 
 /* Opening roll, follow zoom and corner HUD */
 .side .panel:nth-child(1),
@@ -487,10 +464,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .corner-data b{font-size:18px;font-weight:1000;color:#111}
 .corner-data .money{font-size:21px;text-align:left;color:#111;min-width:0}
 .corner-player.cp1 .money,.corner-player.cp3 .money{text-align:right}
-.die.result-pop{animation:diceResultPop .34s cubic-bezier(.2,.82,.22,1)}
+.die.result-pop{animation:diceResultPop 2s cubic-bezier(.2,.82,.22,1)}
 @keyframes diceResultPop{0%{transform:scale(1)}52%{transform:scale(1.1)}100%{transform:scale(1)}}
 @media(max-width:1200px){.corner-players{inset:-30px -20px}.corner-player{min-width:170px;padding:8px 10px}.corner-player .corner-token{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important}.corner-data b{font-size:14px}.corner-data .money{font-size:16px}}
-
 
 /* Card spacing and readability tweaks */
 .owned-under-board{margin:18px auto 0!important}
@@ -504,7 +480,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   font-size:12.5px!important;
   line-height:1.08!important;
 }
-
 
 /* Minimal final state, parking card and focused layout polish */
 .parking-reward.card-face-like{width:260px;min-height:180px;margin:auto;background:var(--notice-card-bg);color:#111;border:3px solid var(--notice-card-border);border-radius:18px;box-shadow:0 18px 45px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;animation:rewardPop .72s cubic-bezier(.16,.95,.2,1.12)}
@@ -524,7 +499,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 @keyframes cornerActiveIn{0%{transform:scale(1.04);filter:saturate(.8);box-shadow:0 16px 38px #0007}70%{transform:scale(1.23)}100%{transform:scale(1.2)}}
 @media(max-width:1200px){.tool-btn-text{width:132px}.app{grid-template-columns:170px minmax(0,1fr)}}
-
 
 /* Surgical layout correction: fixed HUD/GUI during board zoom */
 .app{
@@ -593,7 +567,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .owned-under-board{grid-column:2!important;grid-row:3!important;max-width:100%!important;margin:18px auto 0!important;max-height:none!important}
 }
 
-
 /* Surgical left column tightening */
 .board-tools{
   display:flex!important;
@@ -628,7 +601,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .owned-mini-card .mini-yield{font-size:10px!important;margin:3px 0!important}
 .owned-mini-card button{font-size:9px!important;padding:4px 5px!important;margin:1px!important}
 
-
 /* Surgical: left column spacing and static GUI during zoom */
 .board-tools{
   justify-self:start!important;
@@ -653,7 +625,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   filter:drop-shadow(0 18px 26px rgba(0,0,0,.35));
 }
 .tile.focus-target .players{transform:scale(.72)}
-
 
 /* Surgical: stronger left placement and restored board zoom */
 .board-tools{
@@ -693,7 +664,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 }
 .tile.focus-target .players{transform:none!important}
 
-
 /* Global board zoom: invisible wrapper, current layout preserved */
 .global-board{
   transform-origin:var(--focus-x,50%) var(--focus-y,50%)!important;
@@ -708,7 +678,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
   transform:none!important;
   filter:none!important;
 }
-
 
 /* Surgical zoom perf/scroll guard */
 body.zoom-active{
@@ -855,7 +824,6 @@ body.zoom-active{
   line-height:.95;
 }
 
-
 /* Surgical card proportions, centered tokens and larger board controls */
 .tool-btn,
 .audio-menu summary.tool-btn{
@@ -960,28 +928,6 @@ body.zoom-active{
   font-size:clamp(14px,3.2vw,16px)!important;
 }
 
-
-/* Stats, dice and detail card polish */
-.die.rolling-a{
-  animation:diceRollA .88s cubic-bezier(.22,.74,.2,1.08) 2;
-}
-.die.rolling-b{
-  animation:diceRollB .96s cubic-bezier(.18,.8,.26,1.12) 2;
-}
-@keyframes diceRollA{
-  0%{transform:translate(0,0) rotate(0) scale(1)}
-  18%{transform:translate(-3px,-5px) rotate(96deg) scale(1.08)}
-  42%{transform:translate(4px,2px) rotate(278deg) scale(.96)}
-  68%{transform:translate(-2px,4px) rotate(510deg) scale(1.04)}
-  100%{transform:translate(0,0) rotate(720deg) scale(1)}
-}
-@keyframes diceRollB{
-  0%{transform:translate(0,0) rotate(0) scale(1)}
-  22%{transform:translate(4px,-3px) rotate(-130deg) scale(1.1)}
-  48%{transform:translate(-5px,3px) rotate(-340deg) scale(.95)}
-  72%{transform:translate(3px,5px) rotate(-565deg) scale(1.06)}
-  100%{transform:translate(0,0) rotate(-720deg) scale(1)}
-}
 .owned-detail-face-card,
 .owned-detail-back-card{
   border-radius:clamp(18px,8.5%,28px)!important;
@@ -1052,4 +998,962 @@ body.zoom-active{
 }
 .parking-back .amount{
   font-size:46px!important;
+}
+
+/* Player cards, active token, dice, setup and settings polish */
+.corner-player,
+.corner-player.cp0,
+.corner-player.cp1,
+.corner-player.cp2,
+.corner-player.cp3{
+  border-radius:22px!important;
+}
+.token.active-token,
+.travel-token.active-token{
+  box-shadow:0 2px 8px #000d,0 0 0 4px rgba(255,255,255,.55),0 0 18px var(--gold)!important;
+  animation:activeTokenPulse 1.05s ease-in-out infinite;
+}
+.travel-token.active-token{
+  z-index:140!important;
+}
+
+.setup-card{
+  width:min(1120px,97vw)!important;
+  padding:46px!important;
+  border-radius:30px!important;
+}
+.setup-card h2{
+  font-size:clamp(44px,5vw,64px)!important;
+  margin-bottom:18px!important;
+}
+.setup-card p{
+  font-size:20px!important;
+  line-height:1.35!important;
+  max-width:860px!important;
+}
+.setup-grid,.setup-names{
+  gap:22px!important;
+}
+.setup-field label{
+  font-size:15px!important;
+}
+.setup-field input,.setup-field select{
+  font-size:20px!important;
+  padding:16px 18px!important;
+  border-radius:16px!important;
+}
+.setup-actions .primary{
+  font-size:22px!important;
+  padding:18px 34px!important;
+  border-radius:18px!important;
+}
+.setup-theme-preview{
+  min-height:138px!important;
+  font-size:18px!important;
+  padding:24px!important;
+}
+.audio-panel{
+  min-width:330px!important;
+  padding:18px!important;
+  gap:13px!important;
+  border-radius:18px!important;
+  transform-origin:left top;
+  opacity:0;
+  transform:translateX(-12px) translateY(-4px) scale(.96);
+  pointer-events:none;
+  transition:opacity .23s ease,transform .23s cubic-bezier(.18,.8,.2,1);
+}
+.audio-menu[open] .audio-panel{
+  opacity:1;
+  transform:translateX(0) translateY(0) scale(1);
+  pointer-events:auto;
+}
+.audio-menu.closing .audio-panel{
+  opacity:0!important;
+  transform:translateX(-12px) translateY(-4px) scale(.96)!important;
+  pointer-events:none!important;
+}
+.audio-panel label{
+  grid-template-columns:76px 1fr auto!important;
+  gap:12px!important;
+  font-size:15px!important;
+}
+.audio-panel input,.audio-panel select{
+  font-size:15px!important;
+  padding:11px 12px!important;
+}
+.settings-action{
+  font-size:15px!important;
+  padding:13px 14px!important;
+}
+.draw-card-face{
+  background:var(--special-tile-bg)!important;
+  background-size:cover!important;
+  background-position:center!important;
+}
+.draw-card-face.card-back{
+  color:var(--notice-card-border,#111)!important;
+}
+.modal.end-modal{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+}
+.modal.end-modal .dialog{
+  width:100%!important;
+  min-height:100vh!important;
+  display:grid!important;
+  place-items:center!important;
+  margin:0!important;
+}
+.final-state{
+  width:min(1120px,94vw)!important;
+  text-align:center!important;
+  margin:auto!important;
+}
+@media(max-width:760px){
+  .setup-card{padding:24px!important}
+  .setup-card h2{font-size:36px!important}
+  .setup-card p{font-size:16px!important}
+}
+
+/* Active token pulse without transform conflicts */
+
+/* Log, dice blur and capital transparency polish */
+.log{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  font-size:15px!important;
+  line-height:1.42!important;
+  padding:4px 2px!important;
+}
+.log .log-entry,
+.log div{
+  border-bottom:1px solid rgba(255,255,255,.09)!important;
+  padding:8px 2px!important;
+}
+.log-entry{
+  opacity:0;
+  transform:translateY(-12px);
+  will-change:transform,opacity;
+}
+.log-entry-visible{
+  opacity:1;
+  transform:translateY(0);
+  transition:opacity .34s ease,transform .34s cubic-bezier(.2,.8,.2,1);
+}
+.log-player-name{
+  font-weight:1000;
+}
+#capitalChart{
+  background:transparent!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+
+.die.dice-face-blur .pip{
+  opacity:.42!important;
+  filter:blur(1.6px);
+  transform:scale(.86);
+  transition:opacity .12s ease,filter .12s ease;
+}
+.die.dice-face-blur{
+  filter:drop-shadow(0 18px 24px rgba(0,0,0,.72)) blur(.15px);
+}
+.draw-card-face.card-front{
+  background:var(--special-tile-bg)!important;
+  background-size:cover!important;
+  background-position:center!important;
+}
+.draw-card-face.card-back{
+  background:var(--notice-card-bg)!important;
+  color:#111!important;
+}
+.token.active-token,
+.travel-token.active-token{
+  box-shadow:0 2px 9px #000e,0 0 0 8px rgba(255,255,255,.58),0 0 42px var(--gold),0 0 74px color-mix(in srgb,var(--gold) 48%,transparent)!important;
+}
+
+/* Follow-up polish: log names, soft token glow, capital/trade/auction/dice */
+.log-player-name{
+  text-shadow:none!important;
+  filter:none!important;
+}
+.token.active-token,
+.travel-token.active-token{
+  box-shadow:0 2px 9px #000e,0 0 30px 16px color-mix(in srgb,var(--gold) 64%,transparent),0 0 82px 34px color-mix(in srgb,var(--gold) 34%,transparent)!important;
+}
+
+#capitalChart{
+  height:320px!important;
+  min-width:430px!important;
+}
+.tile-pop{
+  text-align:center!important;
+}
+.pop-name,.pop-sub{
+  text-align:center!important;
+}
+.modal.trade-modal .dialog h3,
+.modal.auction-modal .dialog h3{
+  text-align:center!important;
+  font-size:32px!important;
+}
+.modal.trade-modal #modalActions,
+.modal.auction-modal #modalActions{
+  justify-content:center!important;
+}
+.modal.trade-modal .trade-col h4{
+  text-align:center!important;
+  font-size:20px!important;
+}
+.modal.trade-modal .trade-card-list{
+  justify-items:center!important;
+  align-items:start!important;
+}
+.modal.trade-modal .trade-card{
+  width:min(118px,100%)!important;
+}
+.modal.auction-modal .auction-card-body{
+  text-align:center!important;
+}
+
+/* Turn capital, setup fade, flip and panel polish */
+.setup-overlay{
+  opacity:1;
+  visibility:visible;
+  transition:opacity .42s ease,visibility .42s ease!important;
+}
+.setup-overlay.hidden{
+  display:grid!important;
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+body:not(.in-setup):not(.transition-to-game) .app{
+  animation:gameFadeIn .72s ease both!important;
+}
+body.in-setup .app{transition:filter .42s ease,opacity .42s ease;opacity:.35}
+@keyframes gameFadeIn{
+  from{opacity:0}
+  to{opacity:1}
+}
+.corner-player.active{
+  opacity:1!important;
+  transform:scale(1.32)!important;
+  background:color-mix(in srgb,var(--notice-card-bg) 96%,white 4%)!important;
+}
+.corner-player.dim{
+  opacity:.32!important;
+}
+.token.active-token,
+.travel-token.active-token{
+  box-shadow:0 2px 9px #000e,0 0 30px 16px color-mix(in srgb,var(--active-token-glow,#ffd86f) 64%,transparent),0 0 82px 34px color-mix(in srgb,var(--active-token-glow,#ffd86f) 34%,transparent)!important;
+}
+@keyframes activeTokenPulse{
+  0%,100%{
+    filter:brightness(1.04);
+    box-shadow:0 2px 9px #000e,0 0 30px 16px color-mix(in srgb,var(--active-token-glow,#ffd86f) 58%,transparent),0 0 82px 34px color-mix(in srgb,var(--active-token-glow,#ffd86f) 28%,transparent);
+  }
+  50%{
+    filter:brightness(1.34);
+    box-shadow:0 3px 12px #000e,0 0 42px 22px color-mix(in srgb,var(--active-token-glow,#ffd86f) 76%,transparent),0 0 110px 46px color-mix(in srgb,var(--active-token-glow,#ffd86f) 42%,transparent);
+  }
+}
+.chart-axis-label{font-size:13px!important;font-weight:850}
+
+.die.dice-settling{
+  transition:transform .34s cubic-bezier(.08,.82,.1,1)!important;
+}
+.new-game-modal .dialog{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  text-align:center!important;
+}
+.new-game-modal .dialog h3{
+  font-size:34px!important;
+  text-align:center!important;
+}
+.new-game-question{
+  background:rgba(23,27,34,.95);
+  border:1px solid #3a4453;
+  border-radius:22px;
+  padding:24px 30px;
+  box-shadow:0 20px 70px #000b;
+  text-align:center;
+}
+.new-game-question p{
+  margin:0!important;
+  text-align:center!important;
+  font-size:20px!important;
+}
+.new-game-modal #modalActions{
+  justify-content:center!important;
+  margin-top:18px!important;
+}
+.new-game-modal #modalActions button{
+  min-width:132px!important;
+  font-size:17px!important;
+  padding:14px 20px!important;
+}
+.modal.trade-modal .dialog{
+  max-width:980px!important;
+}
+.modal.trade-modal #modalText>p{
+  text-align:center!important;
+  max-width:780px;
+  margin:0 auto 14px!important;
+}
+.modal.trade-modal .trade-grid{
+  grid-template-columns:1fr 1fr!important;
+  gap:18px!important;
+}
+.modal.trade-modal .trade-card-list{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(116px,1fr))!important;
+  gap:10px!important;
+  justify-items:center!important;
+}
+.modal.trade-modal #modalActions button{
+  min-width:150px!important;
+  font-size:16px!important;
+  padding:13px 18px!important;
+}
+
+/* Small polish pass: owned cards, chart growth, dice flow and setup fades */
+:root{--setup-bg-current:radial-gradient(circle at 30% 0%,var(--page-bg-glow) 0,var(--page-bg) 45%,#050608 100%)}
+.setup-overlay{
+  background:var(--setup-bg-current)!important;
+  transition:opacity .62s ease,visibility .62s ease,background .58s ease!important;
+}
+body.leaving-game .setup-overlay{transition-duration:.72s!important}
+body,.app{transition:background-color .58s ease!important}
+.owned-mini-card .mini-yield{font-size:10.5px!important;line-height:1.05!important}
+.owned-detail-face-card .mini-yield{font-size:clamp(13px,4.2cqw,19px)!important;line-height:1.16!important}
+.detail-actions button{
+  font-size:18px!important;
+  padding:14px 22px!important;
+  min-width:170px!important;
+  border-radius:14px!important;
+}
+
+.die.dice-face-blur .pip{
+  opacity:.78!important;
+  transform:scale(.96)!important;
+  transition:opacity .07s ease,transform .07s ease!important;
+}
+
+/* Setup color/fade smoothing */
+@property --page-bg{
+  syntax:'<color>';
+  inherits:true;
+  initial-value:#050608;
+}
+@property --page-bg-glow{
+  syntax:'<color>';
+  inherits:true;
+  initial-value:#263040;
+}
+:root{
+  transition:--page-bg .72s ease,--page-bg-glow .72s ease;
+}
+.setup-overlay{
+  transition:opacity .72s ease,visibility .72s ease,background .72s ease!important;
+}
+body.leaving-game .setup-overlay{
+  transition-duration:.92s!important;
+}
+body.in-setup .app{
+  transition:filter .92s ease,opacity .92s ease!important;
+}
+
+/* Dice face layers and two-step setup/game transitions */
+.die{
+  overflow:hidden!important;
+  contain:layout paint!important;
+  will-change:transform!important;
+}
+.die-face{
+  position:absolute;
+  inset:0;
+  opacity:0;
+  pointer-events:none;
+  transform:translateZ(0);
+  transition:opacity .045s linear;
+}
+.die[data-face="1"] .die-face-1,
+.die[data-face="2"] .die-face-2,
+.die[data-face="3"] .die-face-3,
+.die[data-face="4"] .die-face-4,
+.die[data-face="5"] .die-face-5,
+.die[data-face="6"] .die-face-6{
+  opacity:1;
+}
+.setup-card{
+  transition:opacity .42s ease,transform .42s ease,filter .42s ease!important;
+}
+.app{
+  transition:opacity .48s ease,filter .48s ease!important;
+}
+body.transition-to-game .setup-card,
+body.transition-to-setup .setup-card{
+  opacity:0!important;
+  transform:scale(.985)!important;
+  filter:blur(5px)!important;
+  pointer-events:none!important;
+}
+body.transition-to-game .app,
+body.transition-to-setup .app{
+  opacity:0!important;
+  filter:blur(4px)!important;
+  pointer-events:none!important;
+}
+body.transition-to-game .setup-overlay,
+body.transition-to-setup .setup-overlay{
+  opacity:1!important;
+  visibility:visible!important;
+}
+
+/* Reduced dice face churn and stricter background-only transition gap */
+body.in-setup .app{
+  opacity:0!important;
+}
+body.transition-to-game .setup-overlay,
+body.transition-to-setup .setup-overlay{
+  opacity:1!important;
+  visibility:visible!important;
+}
+body.transition-to-game .setup-card,
+body.transition-to-setup .setup-card{
+  opacity:0!important;
+  transform:scale(.975)!important;
+  filter:blur(7px)!important;
+  pointer-events:none!important;
+}
+body.transition-to-game .app,
+body.transition-to-setup .app{
+  opacity:0!important;
+  filter:blur(7px)!important;
+  pointer-events:none!important;
+}
+
+/* Restore smooth purchase zoom and harden screen/card fades */
+.app.global-board,
+.global-board{
+  transition:transform .58s cubic-bezier(.2,.78,.18,1),opacity .48s ease,filter .48s ease!important;
+}
+.tile-pop.card-only.hiding{
+  display:block!important;
+  animation:cardOut .36s ease forwards!important;
+}
+body.in-setup .app{
+  opacity:0!important;
+  visibility:hidden!important;
+}
+body:not(.in-setup) .setup-card,
+body:not(.in-setup) .setup-overlay.hidden{
+  pointer-events:none!important;
+}
+body.transition-to-game .setup-card,
+body.transition-to-setup .setup-card{
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+body.transition-to-game .app,
+body.transition-to-setup .app{
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+/* Parking reward front: single centered icon like chance/community */
+.parking-flip.parking-reward.card-face-like{
+  display:block!important;
+  grid-template-columns:none!important;
+}
+.parking-flip .parking-front{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  place-items:center!important;
+  gap:0!important;
+}
+.parking-flip .parking-front .parking-icon-wrap{
+  display:grid!important;
+  place-items:center!important;
+  width:100%!important;
+  height:100%!important;
+}
+.parking-flip .parking-front .parking-card-icon,
+.parking-flip .parking-front svg{
+  width:112px!important;
+  height:112px!important;
+  margin:0!important;
+}
+
+/* DADOS: giro continuo final */
+.die.rolling-a,
+.die.rolling-b{
+  animation: diceRollFluid var(--dice-duration,1400ms) linear both!important;
+}
+
+@keyframes diceRollFluid{
+  0%{
+    transform:translate(0,0) rotate(0deg) scale(1);
+  }
+  25%{
+    transform:translate(var(--dice-x1),var(--dice-y1)) rotate(var(--dice-r1)) scale(1.06);
+  }
+  50%{
+    transform:translate(var(--dice-x2),var(--dice-y2)) rotate(var(--dice-r2)) scale(.98);
+  }
+  75%{
+    transform:translate(var(--dice-x3),var(--dice-y3)) rotate(var(--dice-r3)) scale(1.04);
+  }
+  100%{
+    transform:translate(0,0) rotate(var(--dice-r4)) scale(1);
+  }
+}
+
+/* SETUP / GAME TRANSITION FIX */
+body.transition-to-game .setup-card,
+body.transition-to-setup .setup-card{
+  opacity:0!important;
+  transform:scale(.975)!important;
+  filter:blur(7px)!important;
+  visibility:visible!important;
+  pointer-events:none!important;
+}
+
+.setup-overlay.hidden .setup-card{
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+body.transition-to-game .setup-overlay.hidden,
+body.transition-to-setup .setup-overlay.hidden,
+.setup-overlay.hidden{
+  display:grid!important;
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+body.transition-to-game .app,
+body.transition-to-setup .app{
+  opacity:0!important;
+  filter:none!important;
+  visibility:visible!important;
+  pointer-events:none!important;
+}
+body:not(.in-setup):not(.transition-to-game) .app{
+  visibility:visible!important;
+  animation:gameFadeIn .72s ease both!important;
+}
+
+/* Dice face-changing fade */
+.die.face-changing .die-face{
+  transition:opacity .16s ease!important;
+}
+
+
+/* Corner player turn transitions */
+.corner-player{
+  transition:opacity .58s cubic-bezier(.16,.9,.2,1),
+    transform .58s cubic-bezier(.16,.9,.2,1),
+    filter .58s ease,
+    box-shadow .58s ease,
+    background-color .58s ease!important;
+}
+.corner-player.active.active-enter{
+  animation:cornerActiveIn .58s cubic-bezier(.16,.9,.2,1)!important;
+}
+.corner-player.dim{
+  transform:scale(1)!important;
+}
+.parking-flip .parking-front .parking-card-icon{
+  filter:none!important;
+}
+
+/* Dice rolling shadow reset */
+.die.rolling-a,
+.die.rolling-b{
+  box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.20)!important;
+}
+
+/* Draw card texture fill */
+.draw-card-face.card-front{
+  background:var(--special-tile-bg)!important;
+  background-size:cover!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important;
+  background-origin:border-box!important;
+  background-clip:border-box!important;
+}
+
+/* Current request surgical fixes */
+.log{
+  font-size:16.5px!important;
+  line-height:1.48!important;
+}
+.log .log-entry,
+.log div{
+  padding:9px 2px!important;
+}
+.focus-money-badge{
+  position:absolute;
+  left:50%;
+  top:-9px;
+  transform:translate(-50%,-100%) scale(.94);
+  z-index:12000;
+  pointer-events:none;
+  min-width:86px;
+  padding:7px 12px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--notice-card-bg) 92%,transparent);
+  border:2px solid var(--notice-card-border);
+  color:var(--notice-card-accent);
+  box-shadow:0 14px 34px #0008;
+  font-family:var(--ui-font);
+  font-size:18px;
+  font-weight:1000;
+  line-height:1;
+  text-align:center;
+  opacity:0;
+  transition:opacity .28s ease,transform .34s cubic-bezier(.18,.9,.2,1);
+}
+.focus-money-badge.show{
+  opacity:1;
+  transform:translate(-50%,-100%) scale(1);
+}
+.ai-trade-toast{
+  position:fixed;
+  left:50%;
+  top:50%;
+  z-index:98000;
+  width:min(430px,calc(100vw - 42px));
+  transform:translate(-50%,-46%) scale(.96);
+  opacity:0;
+  pointer-events:none;
+  padding:20px 22px;
+  border-radius:22px;
+  background:color-mix(in srgb,var(--notice-card-bg) 94%,transparent);
+  border:2px solid var(--notice-card-border);
+  color:var(--notice-card-accent);
+  box-shadow:0 28px 90px #000b;
+  text-align:center;
+  font-family:var(--ui-font);
+  transition:opacity .38s ease,transform .38s cubic-bezier(.16,.9,.2,1);
+}
+.ai-trade-toast.show{
+  opacity:1;
+  transform:translate(-50%,-50%) scale(1);
+}
+.ai-trade-toast.hiding{
+  opacity:0;
+  transform:translate(-50%,-52%) scale(.98);
+}
+.ai-trade-title{
+  font-size:24px;
+  font-weight:1000;
+  margin-bottom:4px;
+}
+.ai-trade-names{
+  font-size:16px;
+  font-weight:900;
+  margin-bottom:10px;
+}
+.ai-trade-body{
+  font-size:15px;
+  line-height:1.35;
+}
+.modal.auction-modal #humanBidControls{
+  justify-content:center!important;
+  align-items:center!important;
+  gap:12px!important;
+}
+.modal.auction-modal #humanBidControls button{
+  min-width:106px!important;
+  padding:12px 18px!important;
+  font-size:17px!important;
+  font-weight:1000!important;
+}
+.modal.auction-modal #humanBidControls select,
+.modal.auction-modal #humanBidControls input{
+  min-height:44px!important;
+  font-size:17px!important;
+  text-align:center!important;
+}
+.modal.auction-modal #humanBidControls input{
+  width:124px!important;
+}
+.dicebox.throwing{
+  animation:none!important;
+  filter:none!important;
+}
+.dicebox.throwing .die,
+.die.rolling-a,
+.die.rolling-b{
+  filter:none!important;
+  box-shadow:inset 0 -7px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.20)!important;
+}
+.dicebox.throwing .die.dice-face-blur{
+  filter:none!important;
+}
+
+/* Auction/trade/tax polish */
+.focus-money-badge{
+  min-width:150px!important;
+  padding:9px 14px!important;
+}
+.focus-money-badge span{
+  display:block;
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  opacity:.78;
+  margin-bottom:3px;
+}
+.focus-money-badge b{
+  display:block;
+  font-size:22px;
+  line-height:1;
+}
+.focus-money-badge small{
+  display:block;
+  margin-top:4px;
+  font-size:11px;
+  font-weight:900;
+  opacity:.82;
+  white-space:nowrap;
+}
+.modal #modalActions button{
+  background:var(--notice-card-accent)!important;
+  color:#fff!important;
+}
+.modal #modalActions button.primary{
+  background:linear-gradient(135deg,var(--gold),var(--notice-card-accent))!important;
+  color:#14100a!important;
+}
+.modal #modalActions button.danger{
+  background:#6b2630!important;
+  color:#fff!important;
+}
+.modal.jail-modal .dialog{
+  max-width:420px!important;
+  background:color-mix(in srgb,var(--notice-card-bg) 96%,transparent)!important;
+  border:3px solid var(--notice-card-border)!important;
+  color:#111!important;
+  text-align:center!important;
+  padding:18px!important;
+}
+.modal.jail-modal .dialog>h3{
+  display:none!important;
+}
+.jail-choice-card h3{
+  margin:0 0 8px!important;
+  font-size:26px!important;
+  color:var(--notice-card-accent)!important;
+}
+.jail-choice-card p{
+  margin:0 0 10px!important;
+  color:#2b2a25!important;
+  font-weight:850!important;
+  line-height:1.35!important;
+  text-align:center!important;
+}
+.modal.jail-modal #modalActions{
+  justify-content:center!important;
+  margin-top:12px!important;
+}
+.modal.jail-modal #modalActions button{
+  min-width:150px!important;
+  font-size:16px!important;
+  padding:13px 18px!important;
+  border-radius:15px!important;
+}
+
+:root{--reject-color:#6b2630}
+.modal #modalActions button,
+.modal #modalActions button.primary,
+.modal #modalActions button.good,
+.pop-actions button,
+.turn-actions-card .actions button,
+.settings-action{
+  background:var(--notice-card-accent)!important;
+  color:#fff!important;
+}
+.modal #modalActions button.danger,
+button.danger{
+  background:var(--reject-color,#6b2630)!important;
+  color:#fff!important;
+}
+.trade-card.disabled{
+  opacity:.48;
+  filter:grayscale(.55);
+  cursor:not-allowed;
+}
+.trade-card.disabled input{
+  cursor:not-allowed;
+}
+.modal.trade-visual-modal .dialog{
+  max-width:min(820px,calc(100vw - 36px))!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+.modal.trade-visual-modal #modalActions{
+  justify-content:center!important;
+  margin-top:16px!important;
+}
+.modal.trade-visual-modal #modalActions button{
+  min-width:150px!important;
+  padding:13px 18px!important;
+  border-radius:15px!important;
+  font-size:16px!important;
+}
+.ai-trade-toast.trade-visual-toast{
+  width:min(820px,calc(100vw - 42px))!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+.trade-viz-shell{
+  width:100%;
+  color:var(--notice-card-accent);
+  font-family:var(--ui-font);
+  text-align:center;
+  background:color-mix(in srgb,var(--notice-card-bg) 28%,transparent);
+  border:1px solid color-mix(in srgb,var(--notice-card-accent) 34%,transparent);
+  border-radius:24px;
+  padding:18px;
+  box-shadow:0 30px 100px #000b;
+  backdrop-filter:blur(6px);
+}
+.trade-viz-title{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  margin-bottom:14px;
+  font-size:25px;
+  font-weight:1000;
+}
+.trade-viz-title .trade-viz-name{
+  display:inline-flex;
+}
+.trade-viz-board{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  gap:16px;
+  align-items:stretch;
+}
+.trade-viz-side{
+  min-height:190px;
+  display:grid;
+  grid-template-rows:auto 1fr;
+  gap:10px;
+  background:color-mix(in srgb,var(--notice-card-bg) 38%,transparent);
+  border-radius:18px;
+  padding:12px;
+}
+.trade-viz-player,
+.trade-viz-name{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  font-weight:1000;
+}
+.trade-viz-token{
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  display:inline-block;
+  border:2px solid #fff;
+  box-shadow:0 4px 12px #0009;
+  flex:0 0 auto;
+}
+.trade-viz-stack{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-content:center;
+  gap:10px;
+}
+.trade-viz-item{
+  will-change:transform,opacity;
+}
+.trade-viz-card{
+  width:104px;
+  min-height:134px;
+  display:grid;
+  grid-template-rows:18px 1fr auto;
+  overflow:hidden;
+  border-radius:10px;
+  background:var(--notice-card-bg);
+  border:2px solid var(--notice-card-border);
+  color:var(--notice-card-accent);
+  box-shadow:0 12px 28px #0008;
+}
+.trade-viz-card span{
+  background:var(--bar);
+}
+.trade-viz-card b{
+  display:grid;
+  place-items:center;
+  padding:8px;
+  font-size:12px;
+  line-height:1.1;
+}
+.trade-viz-card small{
+  padding:0 0 8px;
+  font-size:13px;
+  font-weight:1000;
+}
+.trade-viz-money{
+  min-width:104px;
+  align-self:center;
+  padding:14px 16px;
+  border-radius:16px;
+  background:var(--notice-card-bg);
+  border:2px solid var(--notice-card-border);
+  color:var(--notice-card-accent);
+  font-size:24px;
+  font-weight:1000;
+  box-shadow:0 12px 28px #0008;
+}
+.trade-viz-empty{
+  opacity:.72;
+  font-weight:900;
+}
+.trade-viz-arrow{
+  align-self:center;
+  color:var(--notice-card-accent);
+  font-size:42px;
+  font-weight:1000;
+  text-shadow:0 0 18px color-mix(in srgb,var(--notice-card-accent) 45%,transparent);
+}
+.trade-viz-shell.exchange-animate .trade-viz-side.from .trade-viz-item{
+  animation:tradeSwapRight .72s cubic-bezier(.2,.78,.2,1) both;
+}
+.trade-viz-shell.exchange-animate .trade-viz-side.to .trade-viz-item{
+  animation:tradeSwapLeft .72s cubic-bezier(.2,.78,.2,1) both;
+}
+@keyframes tradeSwapRight{
+  0%{transform:translateX(0) scale(1);opacity:1}
+  48%{transform:translateX(58%) scale(1.06);opacity:.88}
+  100%{transform:translateX(0) scale(1);opacity:1}
+}
+@keyframes tradeSwapLeft{
+  0%{transform:translateX(0) scale(1);opacity:1}
+  48%{transform:translateX(-58%) scale(1.06);opacity:.88}
+  100%{transform:translateX(0) scale(1);opacity:1}
 }

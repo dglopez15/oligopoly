@@ -4,6 +4,10 @@ const JAIL_SOUND = "src/common/assets/audio/jail.mp3";
 const VICTORY_SOUND = "src/common/assets/audio/victory.wav";
 const DEFEAT_SOUND = "src/common/assets/audio/defeat.wav";
 const BUTTON_SOUND = "src/common/assets/audio/button.wav";
+const FLIP_SOUND_MP3 = "src/common/assets/audio/flip.mp3";
+const FLIP_SOUND_WAV = "src/common/assets/audio/flip.wav";
+const SLOT_SOUND_MP3 = "src/common/assets/audio/slot.mp3";
+const SLOT_SOUND_WAV = "src/common/assets/audio/slot.wav";
 const BG_MUSIC = "src/boards/toledo/assets/music/background.mp3";
 const PORTAL_MUSIC = "src/boards/portal/assets/music/background.mp3";
 const COLORS = {
@@ -77,14 +81,15 @@ let gameStarted=false;
 
 let players=[], current=0, rolled=false, extraRollAvailable=false, gameOver=false, parkingPot=0, lastRollTotal=0, lastD1=3, lastD2=4;
 let moneyShown=[], moneyAnimating=[], moneyFlash=[], moneyFading=[], moneyAnimId=[], moneyFloatEls=[];
-let rentIncome=[], statsEvery=4, turnCounter=0, capitalHistory=[];
-let tradeBlocked=new Set(), tradeRejections={}, rejectedOfferMemory=new Set(), tradeConversation=null, selectedTradeFrom=0, selectedTradeTarget=null, debtLock=false, lastDebtCreditor={}, lastDebtAmount={}, lastDebtLiquid={};
+let rentIncome=[], turnCounter=0, capitalHistory=[], capitalChartDisplayRows=[], capitalChartTargetKey='', capitalChartAnimFrame=0;
+let tradeBlocked=[], tradeRejections={}, rejectedOfferMemory=new Set(), tradeConversation=null, selectedTradeFrom=0, selectedTradeTarget=null, debtLock=false, lastDebtCreditor={}, lastDebtAmount={}, lastDebtLiquid={};
 let newlyOwnedTile=null;
 let busy=false, auctionActive=false, pendingTile=null;
 let startingRollActive=false, startingRolls=[], startingRollContenders=[];
 let focusAnimId=0;
 let cornerRenderedCurrent=null;
 let matchStartedAt=0, matchStatsSaved=false;
+let setupTransitionTimers=[];
 
 
 
@@ -167,22 +172,79 @@ function stopBackgroundMusic(){
     bgAudio=null;
   }
 }
+function clearSetupTransitionTimers(){
+  setupTransitionTimers.forEach(id=>clearTimeout(id));
+  setupTransitionTimers=[];
+}
+function afterSetupTransition(ms,fn){
+  const id=setTimeout(()=>{
+    setupTransitionTimers=setupTransitionTimers.filter(x=>x!==id);
+    fn();
+  },ms);
+  setupTransitionTimers.push(id);
+}
+function resetTransientUI(){
+  clearPurchaseFocus();
+  hideTurnActions();
+  const pop=document.getElementById('tilePop');
+  if(pop){
+    pop.classList.remove('show','hiding','card-only','notice-only');
+    pop.onclick=null;
+    ['popColor','popName','popSub','popActions'].forEach(id=>{const el=document.getElementById(id); if(el) el.innerHTML='';});
+  }
+  const modalEl=document.getElementById('modal');
+  if(modalEl){
+    modalEl.classList.remove('show','hiding','end-modal','win','lose','property-detail-modal','trade-modal','auction-modal','jail-modal','trade-visual-modal');
+    setTimeout(()=>{ if(!modalEl.classList.contains('show')) modalEl.classList.remove('new-game-modal'); },360);
+    modalEl.onclick=null;
+  }
+  document.querySelectorAll('.travel-token,.reward-coin,.money-float.global').forEach(el=>el.remove());
+  document.querySelectorAll('.purchase-target,.focus-target').forEach(el=>el.classList.remove('purchase-target','focus-target'));
+  document.getElementById('diceBox')?.classList.remove('throwing','ready');
+  document.querySelectorAll('.die').forEach(d=>d.classList.remove('rolling','rolling-a','rolling-b','dice-face-blur','dice-settling','result-pop'));
+  pendingTile=null; newlyOwnedTile=null;
+  busy=false; auctionActive=false; debtLock=false; startingRollActive=false; rolled=false; extraRollAvailable=false;
+}
 function showSetup(){
+  const wasInGame=gameStarted && !document.body.classList.contains('in-setup');
+  clearSetupTransitionTimers();
   cornerRenderedCurrent=null;
+  document.body.classList.remove('transition-to-game');
+  if(wasInGame) document.body.classList.add('transition-to-setup','leaving-game');
   stopBackgroundMusic();
   gameStarted=false;
   gameOver=true;
-  busy=false; auctionActive=false; debtLock=false; startingRollActive=false;
-  hideTurnActions(); clearPurchaseFocus(); closeModal();
+  resetTransientUI();
   document.body.classList.add('in-setup');
   document.getElementById('setupOverlay')?.classList.remove('hidden');
   updateSetupNames();
   previewSetupTheme();
+  afterSetupTransition(wasInGame?1260:0,()=>document.body.classList.remove('transition-to-setup','leaving-game'));
 }
 function startConfiguredGame(){
-  document.getElementById('setupOverlay')?.classList.add('hidden');
-  document.body.classList.remove('in-setup');
-  newGame();
+  if(document.body.classList.contains('transition-to-game')) return;
+
+  clearSetupTransitionTimers();
+
+  const overlay = document.getElementById('setupOverlay');
+
+  document.body.classList.remove('transition-to-setup','leaving-game');
+  document.body.classList.add('transition-to-game');
+
+  resetTransientUI();
+
+  afterSetupTransition(520, () => {
+    newGame();
+  });
+
+  afterSetupTransition(900, () => {
+    overlay?.classList.add('hidden');
+    document.body.classList.remove('in-setup');
+  });
+
+  afterSetupTransition(1200, () => {
+    document.body.classList.remove('transition-to-game');
+  });
 }
 
 function getSelectedBoardThemeKey(){
@@ -213,6 +275,7 @@ function applyBoardTheme(key, preview=false){
   tiles.forEach((t,i)=>{ if(names[i]) t.name=names[i]; });
   PLAYER_COLORS=[...(theme.playerColors||PLAYER_COLORS)];
   PLAYER_COLORS.forEach((c,i)=>document.documentElement.style.setProperty('--p'+i,c));
+  document.documentElement.style.setProperty('--reject-color', boardRejectColor(PLAYER_COLORS));
   document.documentElement.style.setProperty('--notice-card-bg', theme.cardBg||'#efe4c9');
   document.documentElement.style.setProperty('--notice-card-border', theme.cardBorder||'#111');
   document.documentElement.style.setProperty('--notice-card-accent', theme.cardAccent||'#111');
@@ -222,9 +285,10 @@ function applyBoardTheme(key, preview=false){
   document.documentElement.style.setProperty('--dice-pip', theme.dicePip||'#111');
   document.documentElement.style.setProperty('--dice-radius', theme.diceRadius||'18px');
   document.documentElement.style.setProperty('--dice-ready-radius', theme.diceReadyRadius||theme.diceRadius||'25px');
+  document.documentElement.style.setProperty('--active-token-glow', theme.activeTokenGlow||'#ffd86f');
   document.documentElement.style.setProperty('--page-bg', theme.pageBg||'#10131a');
   document.documentElement.style.setProperty('--page-bg-glow', theme.pageBgGlow||'#263143');
-  document.body.classList.remove('theme-toledo','theme-portal');
+  document.body.classList.remove('theme-toledo','theme-portal','theme-fallout');
   document.body.classList.add(theme.bodyClass || 'theme-toledo');
   document.documentElement.style.setProperty('--end-win-color', theme.winColor||theme.cardBg||'#f0c15c');
   document.documentElement.style.setProperty('--end-lose-color', theme.loseColor||theme.cardAccent||'#902432');
@@ -390,7 +454,18 @@ function playButtonSound(){
 }
 function playVictorySound(){ playSound(VICTORY_SOUND,.9); }
 function playDefeatSound(){ playSound(DEFEAT_SOUND,.9); }
+function playFlipSound(){
+  const a=playSound(FLIP_SOUND_MP3,.72);
+  if(a) a.addEventListener('error',()=>playSound(FLIP_SOUND_WAV,.72),{once:true});
+  else playSound(FLIP_SOUND_WAV,.72);
+}
+function playSlotSound(){
+  const a=playSound(SLOT_SOUND_MP3,.9);
+  if(a) a.addEventListener('error',()=>playSound(SLOT_SOUND_WAV,.9),{once:true});
+  else playSound(SLOT_SOUND_WAV,.9);
+}
 function newGame(){
+  resetTransientUI();
   cornerRenderedCurrent=null;
   ensureBackgroundMusic();
   updateAudioVolumes();
@@ -399,13 +474,13 @@ function newGame(){
   const diff = document.getElementById('difficulty').value;
   const nPlayers=getPlayerCount();
   players = Array.from({length:nPlayers}, (_,i)=>({
-    name:getSetupPlayerName(i, i===0?'Tú':'IA '+i),
+    name:getSetupPlayerName(i, i===0?'Jugador 1':'IA '+i),
     money:1500, pos:0, jail:0, jailAttempts:0, doubles:0,
     human:getSetupPlayerType(i), alive:true, diff
   }));
   tiles.forEach(t=>{t.owner=null;t.houses=0;t.mortgaged=false});
   matchStartedAt=Date.now(); matchStatsSaved=false;
-  current=0; rolled=false; extraRollAvailable=false; gameOver=false; parkingPot=0; lastRollTotal=0; lastD1=3; lastD2=4; statsEvery=Math.max(1, Number(document.getElementById('statsEveryInput')?.value)||4); turnCounter=0; capitalHistory=[players.map(p=>p.money)]; rentIncome=tiles.map(()=>0); tradeBlocked=new Set(); tradeRejections={}; rejectedOfferMemory=new Set(); tradeConversation=null; newlyOwnedTile=null; moneyShown=players.map(p=>p.money); moneyAnimating=players.map(()=>false); moneyFlash=players.map(()=>0); moneyFading=players.map(()=>false); moneyAnimId=players.map(()=>0); moneyFloatEls=players.map(()=>null); debtLock=false; busy=false; auctionActive=false; pendingTile=null; hideTurnActions();clearPurchaseFocus();
+  current=0; rolled=false; extraRollAvailable=false; gameOver=false; parkingPot=0; lastRollTotal=0; lastD1=3; lastD2=4; turnCounter=0; capitalHistory=[players.map(p=>p.money)]; capitalChartDisplayRows=[]; capitalChartTargetKey=''; if(capitalChartAnimFrame) cancelAnimationFrame(capitalChartAnimFrame); capitalChartAnimFrame=0; rentIncome=tiles.map(()=>0); tradeBlocked=[]; tradeRejections={}; rejectedOfferMemory=new Set(); tradeConversation=null; newlyOwnedTile=null; moneyShown=players.map(p=>p.money); moneyAnimating=players.map(()=>false); moneyFlash=players.map(()=>0); moneyFading=players.map(()=>false); moneyAnimId=players.map(()=>0); moneyFloatEls=players.map(()=>null); debtLock=false; busy=false; auctionActive=false; pendingTile=null; hideTurnActions();clearPurchaseFocus();
   document.getElementById('log').innerHTML='';
   buildBoard();
   log('Partida iniciada. Todas las IA usan nivel: <b>'+difficultyName(diff)+'</b>.');
@@ -464,7 +539,24 @@ function buildBoard(){
     const hs=document.createElement('div'); hs.className='houses'; d.appendChild(hs);
     const owner=document.createElement('div'); owner.className='owner '+(newlyOwnedTile===i?'new':''); d.appendChild(owner);
     const ps=document.createElement('div'); ps.className='players'; d.appendChild(ps);
-    d.addEventListener('click',()=>{const idx=activeHumanIdx();if(idx===current&&rolled&&players[idx]?.alive&&players[idx]?.human&&canBuild(idx,i)&&!busy&&!auctionActive&&!debtLock&&!gameOver)buildOn(i,idx);});
+    d.addEventListener('click',()=>{
+      const idx=activeHumanIdx();
+      if(idx===current&&rolled&&players[idx]?.alive&&players[idx]?.human&&canBuild(idx,i)&&!busy&&!auctionActive&&!debtLock&&!gameOver){
+        buildOn(i,idx);
+        return;
+      }
+      if(isOwnable(t)&&players[idx]?.alive&&t.owner!==idx&&!busy&&!auctionActive&&!debtLock&&!gameOver){
+        openBoardPropertyCard(i);
+      }
+    });
+    d.addEventListener('contextmenu',e=>{
+      const idx=activeHumanIdx();
+      if(players[idx]?.alive&&players[idx]?.human&&t.owner===idx&&canSellBuilding(idx,i)&&!busy&&!auctionActive&&!debtLock&&!gameOver){
+        e.preventDefault();
+        sellBuilding(idx,i);
+        render();
+      }
+    });
     board.appendChild(d);
   });
 }
@@ -512,13 +604,37 @@ function jailSvg(){return `<svg viewBox="0 0 100 100"><rect x="20" y="18" width=
 function policeSvg(){return `<svg viewBox="0 0 100 100"><path d="M50 14l28 11v22c0 19-11 32-28 41-17-9-28-22-28-41V25z"/><path d="M38 48h24M50 36v24"/></svg>`}
 function tilePrice(t){
   if(t.price) return t.price+'€';
-  if(t.type==='tax') return '-'+t.amount+'€';
+  if(t.type==='tax') return t.amount>=200 ? '-30%' : '-15%';
   if(t.type==='go') return '+200€';
   if(t.type==='jail') return 'visitas';
   if(t.type==='gotojail') return 'cárcel';
   return '';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function colorToRgb(c){
+  c=String(c||'').trim();
+  if(/^#([0-9a-f]{3})$/i.test(c)){
+    const h=c.slice(1).split('').map(x=>x+x).join('');
+    return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+  }
+  if(/^#([0-9a-f]{6})$/i.test(c)){
+    const h=c.slice(1);
+    return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+  }
+  const rgb=c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+  return rgb ? [Number(rgb[1]),Number(rgb[2]),Number(rgb[3])] : null;
+}
+function boardRejectColor(colors){
+  const target=[185,35,45];
+  let best='#6b2630', bestScore=Infinity;
+  (colors||[]).forEach(c=>{
+    const rgb=colorToRgb(c);
+    if(!rgb) return;
+    const score=(rgb[0]-target[0])**2+(rgb[1]-target[1])**2+(rgb[2]-target[2])**2;
+    if(score<bestScore){ bestScore=score; best=c; }
+  });
+  return best;
+}
 function tileCardBarColor(t){
   if(t?.color) return COLORS[t.color] || '#111';
   if(t?.type==='station') return '#050505';
@@ -556,7 +672,7 @@ function render(){
     const ps=el.querySelector('.players'); ps.innerHTML='';
     players.forEach((p,idx)=>{
       if(p.alive && p.pos===i){
-        const s=document.createElement('span'); s.className='token p'+idx+(busy&&idx===current?' moving':''); s.style.zIndex=10000+idx; ps.appendChild(s);
+        const s=document.createElement('span'); s.className='token p'+idx+(idx===current?' active-token':'')+(busy&&idx===current?' moving':''); s.style.zIndex=10000+idx; ps.appendChild(s);
       }
     });
   });
@@ -574,24 +690,53 @@ function render(){
   renderOwnedCardsBoard();
 }
 
+function ensureDieFaces(el){
+  if(!el || el.dataset.facesReady==='1') return;
+  el.innerHTML='';
+  for(let face=1; face<=6; face++){
+    const layer=document.createElement('div');
+    layer.className='die-face die-face-'+face;
+    layer.innerHTML=(PIP_POS[face]||PIP_POS[1]).map(pos=>`<span class="pip ${pos}"></span>`).join('');
+    el.appendChild(layer);
+  }
+  el.dataset.facesReady='1';
+}
 function renderDie(el,n){
-  el.innerHTML=(PIP_POS[n]||PIP_POS[1]).map(pos=>`<span class="pip ${pos}"></span>`).join('');
+  if(!el) return;
+  ensureDieFaces(el);
+  el.dataset.face=String(n||1);
+}
+function renderDieSoft(el,n){
+  if(!el) return;
+  ensureDieFaces(el);
+  el.classList.add('face-changing');
+  requestAnimationFrame(()=>{ el.dataset.face=String(n||1); });
+  setTimeout(()=>el.classList.remove('face-changing'),180);
 }
 function renderCornerPlayers(){
   const hud=document.getElementById('cornerPlayers');
   if(!hud || !players.length) return;
   const turnChanged=current!==cornerRenderedCurrent;
   if(turnChanged) cornerRenderedCurrent=current;
-  hud.innerHTML='';
+  const seen=new Set();
   for(let i=0;i<4;i++){
     const pl=players[i];
     if(!pl || !pl.alive) continue;
+    seen.add(String(i));
     const shown=moneyShown[i] ?? pl.money;
-    const div=document.createElement('div');
+    let div=hud.querySelector(`.corner-player[data-player="${i}"]`);
+    if(!div){
+      div=document.createElement('div');
+      div.dataset.player=String(i);
+      hud.appendChild(div);
+    }
     div.className=`corner-player cp${i} ${i===current?'active':'dim'} ${turnChanged&&i===current?'active-enter':''} ${pl.human?'human':'ai'}`;
     div.innerHTML=`<span class="corner-token p${i}"></span><div class="corner-data"><b>${escapeHtml(pl.name)}</b><span id="money-${i}" class="money ${moneyFading[i]?'updating':''}">${shown}€</span></div>`;
-    hud.appendChild(div);
+    if(turnChanged&&i===current) setTimeout(()=>div.classList.remove('active-enter'),620);
   }
+  hud.querySelectorAll('.corner-player[data-player]').forEach(el=>{
+    if(!seen.has(el.dataset.player)) el.remove();
+  });
 }
 
 
@@ -636,6 +781,8 @@ function changeMoney(idx, delta){
   if(!players[idx] || !delta) return;
   players[idx].money += delta;
   beginMoneyAnim(idx,delta);
+  if(idx===current) updateFocusMoneyBadge();
+  requestAnimationFrame(renderCapitalChart);
 }
 
 function renderBuildList(){
@@ -685,32 +832,95 @@ function renderYieldStats(){
   });
   box.innerHTML=rows.length?rows.join(''):'<div class="small">Aún no tienes propiedades.</div>';
 }
-function renderCapitalChart(){
+function cloneCapitalRows(rows){
+  return rows.map(row=>row.map(v=>Number(v)||0));
+}
+function capitalRowsKey(rows){
+  return rows.map(row=>row.join(',')).join('|')+'#'+players.map(p=>p.name).join('|');
+}
+function capitalTargetRows(){
+  const rows=capitalHistory.length?cloneCapitalRows(capitalHistory):[players.map(p=>p.money)];
+  if(players.length && rows.length){
+    const live=players.map(p=>p.money);
+    const last=rows[rows.length-1]||[];
+    if(live.some((v,i)=>v!==last[i])) rows.push(live);
+  }
+  return rows;
+}
+function easeCapital(t){
+  return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+}
+function interpolateCapitalRows(from,to,t){
+  const eased=easeCapital(t);
+  const out=[];
+  for(let r=0;r<to.length;r++){
+    const startRow=from[r] || from[from.length-1] || to[r];
+    const endRow=to[r];
+    out[r]=endRow.map((v,i)=>{
+      const start=(r>=from.length && r>0 ? (from[from.length-1]?.[i] ?? startRow[i]) : (startRow[i] ?? v));
+      return start+(v-start)*eased;
+    });
+  }
+  return out;
+}
+function drawCapitalChartRows(rows,scaleRows=rows){
   const svg=document.getElementById('capitalChart');
   if(!svg || !players.length) return;
-  const W=360,H=280,padL=42,padR=20,padT=20,padB=30;
-  const data=capitalHistory.length?capitalHistory:[players.map(p=>p.money)];
-  const vals=data.flat();
+  const W=460,H=310,padL=48,padR=24,padT=22,padB=34;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const safeRows=rows.length?rows:[players.map(p=>p.money)];
+  const scaleData=(scaleRows&&scaleRows.length?scaleRows:safeRows).concat(safeRows);
+  const vals=scaleData.flat();
   let min=Math.min(...vals,0), max=Math.max(...vals,1500);
   const niceStep=Math.max(100, Math.ceil((max-min)/4/100)*100);
   min=Math.floor(min/niceStep)*niceStep;
   max=Math.ceil(max/niceStep)*niceStep;
   const span=Math.max(1,max-min);
-  const x=(k)=>padL+(data.length<=1?0:k*(W-padL-padR)/(data.length-1));
+  const x=(k)=>padL+(safeRows.length<=1?0:k*(W-padL-padR)/(safeRows.length-1));
   const y=(v)=>H-padB-(v-min)*(H-padT-padB)/span;
   let out=`<line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="#3a4453"/><line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H-padB}" stroke="#3a4453"/>`;
   for(let val=min; val<=max+1; val+=niceStep){
     const yy=y(val);
-    out+=`<line x1="${padL-4}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#263040"/><text x="${padL-7}" y="${yy+3}" fill="#aeb4bf" font-size="10" text-anchor="end">${val}€</text>`;
+    out+=`<line x1="${padL-4}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#263040"/><text class="chart-axis-label" x="${padL-8}" y="${yy+4}" fill="#aeb4bf" font-size="13" text-anchor="end">${val}€</text>`;
   }
   players.forEach((p,idx)=>{
-    const pts=data.map((row,k)=>`${x(k)},${y(row[idx]??0)}`).join(' ');
-    out+=`<polyline class="chart-line" points="${pts}" stroke="${PLAYER_COLORS[idx]}"/>`;
-    const last=data[data.length-1][idx]??0;
-    out+=`<circle class="chart-dot" cx="${x(data.length-1)}" cy="${y(last)}" fill="${PLAYER_COLORS[idx]}"/>`;
-    out+=`<text x="${W-padR-2}" y="${12+idx*14}" fill="${PLAYER_COLORS[idx]}" font-size="10" text-anchor="end">${p.name}</text>`;
+    const pts=safeRows.map((row,k)=>`${x(k)},${y(row[idx]??0)}`).join(' ');
+    if(pts) out+=`<polyline class="chart-line" points="${pts}" stroke="${PLAYER_COLORS[idx]}"/>`;
+    const last=safeRows[safeRows.length-1][idx]??0;
+    out+=`<circle class="chart-dot" cx="${x(safeRows.length-1)}" cy="${y(last)}" fill="${PLAYER_COLORS[idx]}"/>`;
+    out+=`<text x="${W-padR-2}" y="${14+idx*16}" fill="${PLAYER_COLORS[idx]}" font-size="12" text-anchor="end">${p.name}</text>`;
   });
   svg.innerHTML=out;
+}
+function renderCapitalChart(){
+  const svg=document.getElementById('capitalChart');
+  if(!svg || !players.length) return;
+  const target=capitalTargetRows();
+  const key=capitalRowsKey(target);
+  if(!capitalChartDisplayRows.length){
+    capitalChartDisplayRows=cloneCapitalRows(target);
+    capitalChartTargetKey=key;
+    drawCapitalChartRows(capitalChartDisplayRows,target);
+    return;
+  }
+  if(key===capitalChartTargetKey){
+    drawCapitalChartRows(capitalChartDisplayRows,target);
+    return;
+  }
+  const from=cloneCapitalRows(capitalChartDisplayRows);
+  const to=cloneCapitalRows(target);
+  capitalChartTargetKey=key;
+  if(capitalChartAnimFrame) cancelAnimationFrame(capitalChartAnimFrame);
+  const started=performance.now();
+  const duration=780;
+  const step=(now)=>{
+    const t=Math.min(1,(now-started)/duration);
+    capitalChartDisplayRows=interpolateCapitalRows(from,to,t);
+    drawCapitalChartRows(capitalChartDisplayRows,to);
+    if(t<1) capitalChartAnimFrame=requestAnimationFrame(step);
+    else { capitalChartDisplayRows=to; capitalChartAnimFrame=0; drawCapitalChartRows(capitalChartDisplayRows,to); }
+  };
+  capitalChartAnimFrame=requestAnimationFrame(step);
 }
 
 function recordIncome(tileIdx,owner,amount){
@@ -718,27 +928,28 @@ function recordIncome(tileIdx,owner,amount){
 }
 function maybeRecordCapital(){
   turnCounter++;
-  if(turnCounter % statsEvery===0){
-    capitalHistory.push(players.map(p=>p.money));
-    // La grafica conserva el inicio y acumula la serie completa.
-  }
+  capitalHistory.push(players.map(p=>p.money));
+  renderCapitalChart();
 }
 
-function ownedPropertyFrontHTML(t,i){
+function ownedPropertyFrontHTML(t,i,publicView=false){
   const c=tileCardBarColor(t);
   const owner=t.owner!==null ? (players[t.owner]?.name || '') : 'Libre';
   const inc=rentIncome[i]||0;
   const inv=propertyInvested(t);
   const roi=inv?Math.round(inc/inv*100):0;
+  const price=t.price||0;
+  const meta=publicView ? `${price}€` : `${owner} · ${price}€${inc?` · ${inc}€`:''}${inv?` · ${roi}%`:''}`;
   return `<div class="owned-mini-card owned-detail-face-card">
     <div class="mini-bar" style="background:${c}"></div>
     <div class="mini-body">
       <div class="mini-name">${escapeHtml(t.name)}</div>
-      <div class="mini-yield">${owner}${inc?` · ${inc}€`:''}${inv?` · ${roi}%`:''}</div>
+      <div class="mini-yield">${meta}</div>
     </div>
   </div>`;
 }
-function propertyDetailRowsHTML(t){
+function propertyDetailRowsHTML(t,allowMortgage=true){
+  const mortgage=allowMortgage ? ownedDetailMortgageHTML(t) : '';
   if(t.type==='property'){
     const r=t.rent||[];
     const rows=[
@@ -750,15 +961,15 @@ function propertyDetailRowsHTML(t){
       ['4 casas', r[4]||0],
       ['Hotel', r[5]||0]
     ];
-    return rows.map(([k,v],idx)=>`<div class="detail-row ${idx===0?'rent-base':''}"><span>${k}</span><b>${v}€</b></div>`).join('') + ownedDetailMortgageHTML(t);
+    return rows.map(([k,v],idx)=>`<div class="detail-row ${idx===0?'rent-base':''}"><span>${k}</span><b>${v}€</b></div>`).join('') + mortgage;
   }
   if(t.type==='station'){
-    return [[1,25],[2,50],[3,100],[4,200]].map(([n,v])=>`<div class="detail-row"><span>${n} transporte${n>1?'s':''}</span><b>${v}€</b></div>`).join('') + ownedDetailMortgageHTML(t);
+    return [[1,25],[2,50],[3,100],[4,200]].map(([n,v])=>`<div class="detail-row"><span>${n} transporte${n>1?'s':''}</span><b>${v}€</b></div>`).join('') + mortgage;
   }
   if(t.type==='utility'){
-    return `<div class="detail-row"><span>1 servicio</span><b>4x dados</b></div><div class="detail-row"><span>2 servicios</span><b>10x dados</b></div>` + ownedDetailMortgageHTML(t);
+    return `<div class="detail-row"><span>1 servicio</span><b>4x dados</b></div><div class="detail-row"><span>2 servicios</span><b>10x dados</b></div>` + mortgage;
   }
-  return `<div class="detail-row"><span>Precio</span><b>${t.price||0}€</b></div>` + ownedDetailMortgageHTML(t);
+  return `<div class="detail-row"><span>Precio</span><b>${t.price||0}€</b></div>` + mortgage;
 }
 function ownedDetailMortgageHTML(t){
   const tileIdx=tiles.indexOf(t);
@@ -766,23 +977,31 @@ function ownedDetailMortgageHTML(t){
   if(tileIdx<0 || ownerIdx===null || ownerIdx===undefined) return '';
   const hasBuildings=t.type==='property' && tiles.filter(x=>x.color===t.color).some(x=>(x.houses||0)>0);
   if(canMortgageTile(ownerIdx,tileIdx)) return `<div class="detail-actions"><button onclick="event.stopPropagation();mortgageTile(${ownerIdx},${tileIdx});closeModal();render()">Hipotecar</button></div>`;
-  if(t.type==='property' && !t.mortgaged && hasBuildings) return `<div class="detail-actions"><button onclick="event.stopPropagation();forceMortgageWithBuildingSales(${ownerIdx},${tileIdx});closeModal();render()">Vender + hipotecar</button></div>`;
+  if(t.type==='property' && !t.mortgaged && hasBuildings){
+    const sellable=tiles.map((x,i)=>({t:x,i})).filter(o=>o.t.color===t.color && o.t.owner===ownerIdx && canSellBuilding(ownerIdx,o.i)).sort((a,b)=>(b.t.houses||0)-(a.t.houses||0))[0];
+    if(sellable){
+      const label=(sellable.t.houses||0)===5?'Vender hotel':'Vender casa';
+      return `<div class="detail-actions"><button onclick="event.stopPropagation();sellBuilding(${ownerIdx},${sellable.i});render();openPropertyDetailCard(${tileIdx},false)">${label}</button></div>`;
+    }
+    return `<div class="detail-actions"><button disabled>Vende casas del grupo</button></div>`;
+  }
   if(t.mortgaged && players[ownerIdx]?.money>=unmortgageCost(t)) return `<div class="detail-actions"><button onclick="event.stopPropagation();unmortgageTile(${ownerIdx},${tileIdx});closeModal();render()">Deshipotecar</button></div>`;
   return '';
 }
 function toggleOwnedDetailFlip(){
+  playFlipSound();
   document.querySelector('.owned-detail-shell')?.classList.toggle('flipped');
 }
-function openOwnedPropertyCard(tileIdx){
+function openPropertyDetailCard(tileIdx,publicView=false){
   const t=tiles[tileIdx];
-  if(!isOwnable(t) || t.owner===null) return;
+  if(!isOwnable(t)) return;
   modal('', `<div class="owned-detail-shell" onclick="toggleOwnedDetailFlip()">
     <div class="owned-detail-card">
-      <div class="owned-detail-side owned-detail-front">${ownedPropertyFrontHTML(t,tileIdx)}</div>
+      <div class="owned-detail-side owned-detail-front">${ownedPropertyFrontHTML(t,tileIdx,publicView)}</div>
       <div class="owned-detail-side owned-detail-back">
         <div class="owned-detail-back-card">
           <h4>${escapeHtml(t.name)}</h4>
-          <div class="owned-detail-rows">${propertyDetailRowsHTML(t)}</div>
+          <div class="owned-detail-rows">${propertyDetailRowsHTML(t,!publicView)}</div>
         </div>
       </div>
     </div>
@@ -791,24 +1010,29 @@ function openOwnedPropertyCard(tileIdx){
   ]);
   document.getElementById('modal')?.classList.add('property-detail-modal');
 }
+function openOwnedPropertyCard(tileIdx){
+  const t=tiles[tileIdx];
+  if(!isOwnable(t) || t.owner===null) return;
+  openPropertyDetailCard(tileIdx,false);
+}
+function openBoardPropertyCard(tileIdx){
+  const t=tiles[tileIdx];
+  const idx=activeHumanIdx();
+  if(!isOwnable(t) || t.owner===idx) return;
+  openPropertyDetailCard(tileIdx,true);
+}
 function ownedCardHTML(o, ownerIdx=activeHumanIdx()){
   const t=o.t, i=o.i;
   const c=tileCardBarColor(t);
   const inc=rentIncome[i]||0;
   const inv=propertyInvested(t);
   const roi=inv?Math.round(inc/inv*100):0;
-  const canMort=canMortgageTile(ownerIdx,i);
-  const hasBuildings=t.type==='property' && tiles.filter(x=>x.color===t.color).some(x=>(x.houses||0)>0);
-  const canUnmort=t.owner===ownerIdx && t.mortgaged && players[ownerIdx].money>=unmortgageCost(t);
   const fresh=newlyOwnedTile===i?' owned-new':'';
   return `<div class="owned-mini-card${fresh}" data-tile="${i}" onclick="openOwnedPropertyCard(${i})">
     <div class="mini-bar" style="background:${c}"></div>
     <div class="mini-body">
       <div class="mini-name">${escapeHtml(t.name)}</div>
-      <div class="mini-yield">${inc}€ · ${roi}%${t.mortgaged?' · hipotecada':''}</div>
-      ${canMort?`<button onclick="event.stopPropagation();mortgageTile(${ownerIdx},${i});render()">Hipotecar</button>`:''}
-      ${(!canMort && t.owner===ownerIdx && !t.mortgaged && hasBuildings)?`<button onclick="event.stopPropagation();forceMortgageWithBuildingSales(${ownerIdx},${i})">Vender + hipotecar</button>`:''}
-      ${canUnmort?`<button onclick="event.stopPropagation();unmortgageTile(${ownerIdx},${i})">Deshipotecar</button>`:''}
+      <div class="mini-yield">${t.price||0}€ · ${inc}€ · ${roi}%${t.mortgaged?' · hipotecada':''}</div>
       ${canSellBuilding(ownerIdx,i)?`<button onclick="event.stopPropagation();sellBuilding(${ownerIdx},${i});render()">Vender casa</button>`:''}
     </div>
   </div>`;
@@ -885,10 +1109,11 @@ function getJailDecision(idx){
   return new Promise(resolve=>{
     const m=document.getElementById('modal'), mt=document.getElementById('modalTitle'), tx=document.getElementById('modalText'), ac=document.getElementById('modalActions');
     mt.textContent='Estás en la cárcel';
-    tx.innerHTML=`<p>Puedes pagar 50€ para salir y tirar, o intentar sacar dobles. Intentos fallidos: <b>${p.jailAttempts||0}/3</b>.</p>`;
+    tx.innerHTML=`<div class="jail-choice-card"><h3>Cárcel</h3><div class="small">Intentos fallidos: <b>${p.jailAttempts||0}/3</b></div></div>`;
     ac.innerHTML='';
-    const payBtn=document.createElement('button'); payBtn.className='primary'; payBtn.textContent='Pagar 50€ y tirar'; payBtn.onclick=()=>{m.classList.remove('show');resolve('pay');};
-    const tryBtn=document.createElement('button'); tryBtn.textContent='Intentar dobles'; tryBtn.onclick=()=>{m.classList.remove('show');resolve('try');};
+    m.classList.add('jail-modal');
+    const payBtn=document.createElement('button'); payBtn.className='primary'; payBtn.textContent='Pagar 50€ y tirar'; payBtn.onclick=()=>{m.classList.remove('show','jail-modal');resolve('pay');};
+    const tryBtn=document.createElement('button'); tryBtn.textContent='Intentar dobles'; tryBtn.onclick=()=>{m.classList.remove('show','jail-modal');resolve('try');};
     ac.appendChild(payBtn); ac.appendChild(tryBtn);
     m.classList.add('show');
   });
@@ -975,27 +1200,83 @@ async function rollDice(force=false){
   }
 }
 
+function prepareDiceMotion(el, dir = 1){
+  const turns = rand(2, 4);
+  const spin = dir * turns * 360;
+  const duration = rand(1250, 1550);
+
+  el.style.setProperty('--dice-r1', `${spin * .25}deg`);
+  el.style.setProperty('--dice-r2', `${spin * .50}deg`);
+  el.style.setProperty('--dice-r3', `${spin * .75}deg`);
+  el.style.setProperty('--dice-r4', `${spin}deg`);
+
+  el.style.setProperty('--dice-x1', `${rand(-6,6)}px`);
+  el.style.setProperty('--dice-y1', `${rand(-8,-3)}px`);
+  el.style.setProperty('--dice-x2', `${rand(-7,7)}px`);
+  el.style.setProperty('--dice-y2', `${rand(-2,6)}px`);
+  el.style.setProperty('--dice-x3', `${rand(-5,5)}px`);
+  el.style.setProperty('--dice-y3', `${rand(-5,7)}px`);
+  el.style.setProperty('--dice-duration', `${duration}ms`);
+
+  return duration;
+}
 async function animateDice(){
   const d1El=document.getElementById('die1'), d2El=document.getElementById('die2');
   d1El.classList.remove('rolling','rolling-a','rolling-b'); d2El.classList.remove('rolling','rolling-a','rolling-b'); void d1El.offsetWidth;
-  d1El.classList.add('rolling-a');
-  await sleep(55);
-  d2El.classList.add('rolling-b');
+  const motion1=prepareDiceMotion(d1El, Math.random()<.5?-1:1);
+  const motion2=prepareDiceMotion(d2El, Math.random()<.5?-1:1);
+  d1El.classList.add('rolling-a','dice-face-blur');
+  await sleep(rand(70,140));
+  d2El.classList.add('rolling-b','dice-face-blur');
   let final1=rand(1,6), final2=rand(1,6);
-  for(let i=0;i<18;i++){
-    renderDie(d1El, rand(1,6));
-    await sleep(22+rand(0,18));
-    renderDie(d2El, rand(1,6));
-    await sleep(34+i*3);
+  const started=Date.now();
+  const rollDuration=Math.max(motion1,motion2);
+  const faceWindow=Math.max(520,rollDuration-300);
+  const faceChanges=5;
+  for(let i=1;i<=faceChanges;i++){
+    setTimeout(()=>renderDieSoft(d1El, rand(1,6)), Math.round(i*faceWindow/(faceChanges+1)));
+    setTimeout(()=>renderDieSoft(d2El, rand(1,6)), Math.round(i*faceWindow/(faceChanges+1)+rand(-45,45)));
   }
-  d1El.classList.remove('rolling','rolling-a','rolling-b'); d2El.classList.remove('rolling','rolling-a','rolling-b');
-  renderDie(d1El, final1); renderDie(d2El, final2);
+  await sleep(Math.max(520,rollDuration-260));
+  renderDieSoft(d1El, final1); renderDieSoft(d2El, final2);
+  d1El.classList.add('dice-settling'); d2El.classList.add('dice-settling');
+  await sleep(Math.max(320, rollDuration-(Date.now()-started)+80));
+  d1El.classList.remove('rolling','rolling-a','rolling-b','dice-face-blur','dice-settling'); d2El.classList.remove('rolling','rolling-a','rolling-b','dice-face-blur','dice-settling');
   await popDiceResult();
   await sleep(1000);
   return [final1,final2];
 }
 function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
 
+
+let focusedMoneyTile=null;
+function clearFocusMoneyBadge(){
+  focusedMoneyTile=null;
+  document.getElementById('focusMoneyBadge')?.remove();
+}
+function updateFocusMoneyBadge(tileIdx=focusedMoneyTile){
+  const old=document.getElementById('focusMoneyBadge');
+  const idx=players[current]?.human ? current : activeHumanIdx();
+  if(tileIdx===null || tileIdx===undefined || !players[idx]?.human){
+    clearFocusMoneyBadge();
+    return;
+  }
+  const tile=document.getElementById('tile'+tileIdx);
+  if(!tile){
+    old?.remove();
+    return;
+  }
+  const badge=old || document.createElement('div');
+  badge.id='focusMoneyBadge';
+  badge.className='focus-money-badge';
+  if(badge.parentElement!==tile) tile.appendChild(badge);
+  const p=players[idx];
+  const t=tiles[tileIdx];
+  const impact=t&&isOwnable(t)&&t.owner===null ? ` · tras compra ${p.money-(t.price||0)}€` : '';
+  badge.innerHTML=`<span>Capital</span><b>${p.money}€</b><small>${impact}</small>`;
+  focusedMoneyTile=tileIdx;
+  requestAnimationFrame(()=>badge.classList.add('show'));
+}
 
 function tileCenterViewport(pos){
   const el=document.getElementById('tile'+pos);
@@ -1019,6 +1300,7 @@ function setBoardFocus(tileIdx,markTarget=false){
   board.classList.remove('purchase-focus');
   zoomRoot.classList.add('purchase-focus');
   document.body.classList.add('zoom-active');
+  updateFocusMoneyBadge(tileIdx);
 }
 function setPurchaseFocus(tileIdx){ setBoardFocus(tileIdx,true); }
 function clearPurchaseFocus(){
@@ -1029,12 +1311,13 @@ function clearPurchaseFocus(){
   if(zoomRoot)zoomRoot.classList.remove('purchase-focus');
   document.body.classList.remove('zoom-active');
   document.querySelectorAll('.purchase-target,.focus-target').forEach(el=>el.classList.remove('purchase-target','focus-target'));
+  clearFocusMoneyBadge();
 }
 async function animateTokenTravel(idx,from,to,ghost=null){
   const start=tileCenterViewport(from), end=tileCenterViewport(to);
   if(!ghost){
     ghost=document.createElement('div');
-    ghost.className='travel-token p'+idx;
+    ghost.className='travel-token p'+idx+(idx===current?' active-token':'');
     document.body.appendChild(ghost);
     document.querySelectorAll(`#board .players .token.p${idx}`).forEach(e=>e.style.opacity='0');
   }
@@ -1066,7 +1349,7 @@ async function slideTokenToPosition(idx,target,direction=1){
   if(!path.length){ render(); return; }
   const points=[p.pos,...path].map(tileCenterViewport);
   const ghost=document.createElement('div');
-  ghost.className='travel-token direct p'+idx;
+  ghost.className='travel-token direct p'+idx+(idx===current?' active-token':'');
   const first=points[0];
   ghost.style.left=(first.x-14)+'px';
   ghost.style.top=(first.y-14)+'px';
@@ -1077,7 +1360,7 @@ async function slideTokenToPosition(idx,target,direction=1){
     top:(pt.y-14)+'px',
     offset: points.length===1 ? 1 : k/(points.length-1)
   }));
-  const duration=Math.min(1450, Math.max(520, path.length*70));
+  const duration=Math.max(280, (points.length-1)*200);
   const anim=ghost.animate(frames,{duration,easing:'linear',fill:'forwards'});
   await anim.finished.catch(()=>{});
   p.pos=target;
@@ -1093,7 +1376,7 @@ async function moveToPosition(idx,target,collectGo=false){
     const next=(p.pos+1)%40;
     ghost=await animateTokenTravel(idx,old,next,ghost);
     p.pos=next;
-    if(collectGo && p.pos===0 && old!==0){ changeMoney(idx,200); log(`${p.name} pasa por Salida y cobra 200€.`); }
+    if(collectGo && p.pos===0 && old!==0) rewardPassingGo(idx);
   }
   render();
   if(ghost) ghost.remove();
@@ -1108,7 +1391,7 @@ async function movePlayer(idx,steps){
     const next=(p.pos+1)%40;
     ghost=await animateTokenTravel(idx,old,next,ghost);
     p.pos=next;
-    if(p.pos===0 && old!==0){ changeMoney(idx,200); log(`${p.name} pasa por Salida y cobra 200€.`); }
+    if(p.pos===0 && old!==0) rewardPassingGo(idx);
   }
   render();
   if(ghost) ghost.remove();
@@ -1117,6 +1400,26 @@ async function movePlayer(idx,steps){
   await resolveTile(idx);
 }
 
+
+function isWorstNetWorth(idx){
+  const p=players[idx];
+  if(!p || !p.alive) return false;
+  const worth=playerNetWorth(idx);
+  return players.every((q,i)=>!q.alive || i===idx || worth<=playerNetWorth(i));
+}
+function rewardPassingGo(idx){
+  const p=players[idx];
+  const bonus=isWorstNetWorth(idx)?150:0;
+  const amount=200+bonus;
+  changeMoney(idx,amount);
+  log(bonus ? `${p.name} pasa por Salida, va último en patrimonio y cobra ${amount}€.` : `${p.name} pasa por Salida y cobra 200€.`);
+}
+function taxRateForTile(tileIdx){
+  return tiles[tileIdx]?.amount>=200 ? 0.30 : 0.15;
+}
+function taxAmountFor(idx,tileIdx=players[idx]?.pos){
+  return Math.max(0,Math.floor(Math.max(0,players[idx]?.money||0)*taxRateForTile(tileIdx)));
+}
 
 function burstCoins(){
   const box=document.querySelector('.center')?.getBoundingClientRect();
@@ -1140,8 +1443,7 @@ function parkingIconHTML(){
   return src ? `<img class="parking-card-icon" src="${src}" alt="Parking"${onerror}>` : carSvg();
 }
 async function showParkingReward(amount,isHuman){
-  if(amount<=0) return;
-  burstCoins();
+  if(amount>0){ burstCoins(); playSlotSound(); }
   return new Promise(resolve=>{
     const pop=document.getElementById('tilePop');
     const col=document.getElementById('popColor');
@@ -1150,15 +1452,15 @@ async function showParkingReward(amount,isHuman){
     const acts=document.getElementById('popActions');
     col.style.background='transparent';
     name.innerHTML='';
-    sub.innerHTML=`<div class="parking-flip-wrap"><div id="parkingRewardFlip" class="parking-reward card-face-like parking-flip"><div class="parking-side parking-front"><div class="parking-icon-wrap">${parkingIconHTML()}</div><div class="parking-title">Parking gratuito</div></div><div class="parking-side parking-back"><div class="parking-title">Bote acumulado</div><div class="amount">+${amount}€</div><div class="small">Pulsa para continuar</div></div></div></div>`;
+    sub.innerHTML=`<div class="parking-flip-wrap"><div id="parkingRewardFlip" class="parking-reward card-face-like parking-flip"><div class="parking-side parking-front"><div class="parking-icon-wrap">${parkingIconHTML()}</div></div><div class="parking-side parking-back"><div class="parking-title">${amount>0?'Bote acumulado':'No pasa nada'}</div>${amount>0?`<div class="amount">+${amount}€</div>`:''}<div class="small">Pulsa para continuar</div></div></div></div>`;
     acts.innerHTML='';
     pop.classList.remove('hiding','notice-only');
     pop.classList.add('card-only','show');
     let done=false;
     const close=()=>{ if(done) return; done=true; pop.classList.add('hiding'); setTimeout(()=>{pop.classList.remove('show','hiding','card-only'); pop.onclick=null; resolve();},310); };
-    setTimeout(()=>document.getElementById('parkingRewardFlip')?.classList.add('flipped'),520);
-    setTimeout(()=>{ pop.onclick=close; document.getElementById('parkingRewardFlip')?.addEventListener('click', close); },980);
-    if(!isHuman) setTimeout(close,2600);
+    setTimeout(()=>{ playFlipSound(); document.getElementById('parkingRewardFlip')?.classList.add('flipped'); },1150);
+    setTimeout(()=>{ pop.onclick=close; document.getElementById('parkingRewardFlip')?.addEventListener('click', close); },1700);
+    if(!isHuman) setTimeout(close,2650);
   });
 }
 
@@ -1166,19 +1468,24 @@ async function showParkingReward(amount,isHuman){
 
 async function resolveTile(idx){
   const p=players[idx], t=tiles[p.pos]; pendingTile=p.pos;
-  showTilePop(idx,p.pos);
+  const directCardTile=['chance','community','free'].includes(t.type);
+  if(!directCardTile) showTilePop(idx,p.pos);
   if(p.human){
-    const noFocusTile=['chance','community','gotojail'].includes(t.type);
+    const noFocusTile=['chance','community','gotojail','free','go','jail'].includes(t.type);
     if(isOwnable(t)&&t.owner===null)setPurchaseFocus(p.pos);
     else if(!noFocusTile)setBoardFocus(p.pos,false);
     else clearPurchaseFocus();
   } else clearPurchaseFocus();
   if(t.type==='tax'){
-    pay(idx,t.amount,null); parkingPot+=t.amount; log(`${p.name} paga ${t.amount}€ al parking gratuito.`);
+    const rate=taxRateForTile(p.pos);
+    const tax=taxAmountFor(idx,p.pos);
+    pay(idx,tax,null); parkingPot+=tax; log(`${p.name} paga el ${Math.round(rate*100)}% de su capital liquido: ${tax}€ al parking gratuito.`);
   } else if(t.type==='free'){
     const pot=parkingPot;
-    if(pot>0) await showParkingReward(pot,p.human);
-    changeMoney(idx,pot); log(`${p.name} cobra el bote del parking: ${pot}€.`); parkingPot=0;
+    await showParkingReward(pot,p.human);
+    if(pot>0){ changeMoney(idx,pot); log(`${p.name} cobra el bote del parking: ${pot}€.`); }
+    else log(`${p.name} descansa en Parking gratuito.`);
+    parkingPot=0;
   } else if(t.type==='gotojail'){
     await sendToJail(idx);
   } else if(t.type==='chance'){
@@ -1233,12 +1540,12 @@ function showTilePop(idx,tileIdx){
     if(t.owner===null) desc=`${t.price}€ · propiedad libre`;
     else if(t.owner===idx) desc=t.mortgaged?'Propiedad tuya · hipotecada':`Propiedad tuya · ${t.houses===5?'hotel':(t.houses||0)+' casas'}`;
     else desc=t.mortgaged?`De ${players[t.owner].name} · hipotecada`:`De ${players[t.owner].name} · alquiler ${calcRent(tileIdx,lastRollTotal)}€`;
-  } else if(t.type==='tax') desc=`Pagas ${t.amount}€ al bote del parking gratuito.`;
+  } else if(t.type==='tax') desc=`Pagas el ${Math.round(taxRateForTile(tileIdx)*100)}% de tu capital liquido al bote del parking gratuito.`;
   else if(t.type==='free') desc=`Bote acumulado: ${parkingPot}€.`;
   else if(t.type==='chance') desc='Roba una carta de Suerte.';
   else if(t.type==='community') desc='Roba una carta de Caja de Comunidad.';
   else if(t.type==='gotojail') desc='Te vas a la cárcel.';
-  else if(t.type==='go') desc='Salida: cobra 200€ al pasar.';
+  else if(t.type==='go') desc='Salida: cobra 200€. Si vas último en patrimonio, cobras 350€.';
   else desc=tilePrice(t);
   sub.textContent=desc;
   acts.innerHTML='';
@@ -1282,6 +1589,10 @@ function hideTurnActions(){
 
 function buyCurrent(){
   const p=players[current], t=tiles[p.pos];
+  if(rolled && isOwnable(t) && t.owner===null && p.money<t.price){
+    modal('Capital insuficiente', `<p>No tienes suficiente capital para comprar <b>${escapeHtml(t.name)}</b>. Te faltan <b>${t.price-p.money}€</b>.</p>`, [{txt:'Cerrar',fn:closeModal}]);
+    return;
+  }
   if(!canBuyCurrent()) return;
   t.owner=current; newlyOwnedTile=players[current].pos; setTimeout(()=>{if(newlyOwnedTile===players[current].pos)newlyOwnedTile=null;render();},520); playPurchaseSound(); changeMoney(current,-t.price);
   log(`${p.name} compra <b>${t.name}</b> por ${t.price}€.`);
@@ -1319,8 +1630,24 @@ async function aiBuyOrAuction(idx,tileIdx){
   }
 }
 
+function auctionDenialValue(idx,winner,tileIdx){
+  if(winner===null || winner===idx || !players[winner]?.alive) return 0;
+  const t=tiles[tileIdx];
+  if(t.type==='property'){
+    const group=tiles.filter(x=>x.color===t.color);
+    const winnerHas=group.filter(x=>x.owner===winner).length;
+    if(winnerHas===group.length-1) return players[idx].diff==='hard'?230:players[idx].diff==='medium'?150:70;
+    if(winnerHas>=Math.max(1,group.length-2)) return players[idx].diff==='hard'?120:70;
+  }
+  if(t.type==='station'){
+    const n=tiles.filter(x=>x.type==='station'&&x.owner===winner).length;
+    return n>=2 ? 90+n*25 : 30;
+  }
+  return 0;
+}
 function aiValuation(idx,tileIdx,auction){
   const t=tiles[tileIdx]; let v=t.price||0;
+  if(t.mortgaged) v-=unmortgageCost(t);
   if(t.type==='property'){
     const ownsSame=tiles.filter(x=>x.color===t.color&&x.owner===idx).length;
     const total=tiles.filter(x=>x.color===t.color).length;
@@ -1358,6 +1685,7 @@ async function auctionTile(tileIdx, interactive=true){
   let lastAIBid=0;
   const modal=document.getElementById('modal'), title=document.getElementById('modalTitle'), text=document.getElementById('modalText'), actions=document.getElementById('modalActions');
   title.textContent='Subasta';
+  modal.classList.add('auction-modal');
   actions.innerHTML='';
   text.innerHTML=`${auctionCardHTML(t)}
     <div class="auction-box">
@@ -1369,7 +1697,7 @@ async function auctionTile(tileIdx, interactive=true){
       <div id="bidHistory" class="log" style="height:105px"></div>
       <div id="humanBidControls" class="actions">
         <select id="humanBidder">${players.map((p,i)=>p.human&&p.alive?`<option value="${i}" ${i===current?'selected':''}>${p.name}</option>`:'').join('')}</select>
-        <input id="humanBidInput" type="number" min="1" step="10" placeholder="Tu puja"/>
+        <input id="humanBidInput" type="number" min="1" step="10" placeholder="Puja"/>
         <button class="good" id="humanBidBtn">Pujar</button>
         <button id="plus50">+50</button>
         <button id="passBid">Pasar</button>
@@ -1408,14 +1736,22 @@ async function auctionTile(tileIdx, interactive=true){
         for(const idx of active){
           if(players[idx].human || winner===idx) continue;
           const p=players[idx];
-          const val=aiValuation(idx,tileIdx,true);
-          const reserve=p.diff==='hard'?170:p.diff==='medium'?250:380;
-          const maxBid=Math.min(p.money-reserve, Math.floor(val*(p.diff==='hard'?0.92:p.diff==='medium'?0.78:0.62)));
-          const target=minRaise()+Math.floor(Math.random()*40);
-          const pressure=(auctionEnd-now)<3850 ? .22 : 0;
-          const prob=(p.diff==='hard'?.58:p.diff==='medium'?.38:.22)+pressure;
+          const baseVal=aiValuation(idx,tileIdx,true);
+          const reserve=p.diff==='hard'?170:p.diff==='medium'?240:360;
+          const face=t.price||100;
+          const denial=auctionDenialValue(idx,winner,tileIdx);
+          const strategicVal=baseVal+denial;
+          const discountPressure=Math.max(0,(face-currentBid)/face);
+          const cashComfort=p.money>face+reserve+450 ? .12 : (p.money>face+reserve+180 ? .06 : -.06);
+          const maxFactor=p.diff==='hard' ? 1.02 : (p.diff==='medium' ? .88 : .70);
+          const maxBid=Math.min(p.money-reserve, Math.floor(strategicVal*maxFactor));
+          const target=Math.ceil((minRaise()+rand(0,currentBid<face?70:40))/10)*10;
+          const endPressure=(auctionEnd-now)<3850 ? .22 : 0;
+          const denyPressure=denial?Math.min(.22,denial/900):0;
+          const underPricePressure=discountPressure*(p.diff==='hard' ? .48 : (p.diff==='medium' ? .38 : .24));
+          const prob=Math.max(.08,Math.min(.94,(p.diff==='hard' ? .58 : (p.diff==='medium' ? .38 : .22))+endPressure+underPricePressure+denyPressure+cashComfort));
           if(target<=maxBid && Math.random()<prob){
-            placeBid(idx, Math.ceil(target/10)*10);
+            placeBid(idx, target);
             break;
           }
         }
@@ -1424,7 +1760,7 @@ async function auctionTile(tileIdx, interactive=true){
       if(now>=auctionEnd){ clearInterval(loop); resolve(); }
     },80);
   });
-  modal.classList.remove('show');
+  modal.classList.remove('show','auction-modal');
   if(winner!==null && currentBid>0){
     t.owner=winner; newlyOwnedTile=tileIdx; setTimeout(()=>{if(newlyOwnedTile===tileIdx)newlyOwnedTile=null;render();},520); playPurchaseSound(); changeMoney(winner,-currentBid);
     log(`<b>Subasta:</b> ${players[winner].name} gana ${t.name} por ${currentBid}€.`);
@@ -1530,8 +1866,8 @@ function showCardModal(deckName,symbol,title,text,isHuman){
     name.innerHTML='';
     sub.innerHTML=`<div class="card-flip-wrap">
       <div id="drawCardFlip" class="card-flip" title="Pulsa para cerrar">
-        <div class="card-face card-front">${symbol}</div>
-        <div class="card-face card-back">
+        <div class="card-face draw-card-face card-front">${symbol}</div>
+        <div class="card-face draw-card-face card-back">
           <div class="card-deck-label">${deckName}</div>
           <h4>${title}</h4>
           <p>${text}</p>
@@ -1542,10 +1878,10 @@ function showCardModal(deckName,symbol,title,text,isHuman){
     pop.classList.remove('hiding','notice-only');
     pop.classList.add('card-only','show');
     let done=false;
-    const close=()=>{ if(done) return; done=true; pop.classList.remove('show','hiding','card-only'); pop.onclick=null; resolve(); };
-    setTimeout(()=>document.getElementById('drawCardFlip')?.classList.add('flipped'),480);
-    setTimeout(()=>{ pop.onclick=close; document.getElementById('drawCardFlip')?.addEventListener('click', close); },950);
-    if(!isHuman) setTimeout(close,5200);
+    const close=()=>{ if(done) return; done=true; pop.classList.add('hiding'); setTimeout(()=>{pop.classList.remove('show','hiding','card-only'); pop.onclick=null; resolve();},310); };
+    setTimeout(()=>{ playFlipSound(); document.getElementById('drawCardFlip')?.classList.add('flipped'); },1150);
+    setTimeout(()=>{ pop.onclick=close; document.getElementById('drawCardFlip')?.addEventListener('click', close); },1700);
+    if(!isHuman) setTimeout(close,2650);
   });
 }
 
@@ -1743,18 +2079,28 @@ function showDebtModal(idx){
 }
 function humanSellBuilding(tileIdx){ const idx=activeHumanIdx(); sellBuilding(idx,tileIdx); render(); ensureSolvent(idx); }
 function humanMortgage(tileIdx){ const idx=activeHumanIdx(); mortgageTile(idx,tileIdx); render(); ensureSolvent(idx); }
+function shouldShowHumanDebtModal(idx){
+  return !!players[idx]?.human && idx===current && !gameOver && !auctionActive;
+}
 function ensureSolvent(idx){
   if(!players[idx] || !players[idx].alive) return false;
   if(players[idx].money>=0){
     if(players[idx].human && debtLock){ debtLock=false; closeModal(); log('Deuda resuelta. Puedes continuar.'); render(); showTurnActions(); }
     return true;
   }
-  if(players[idx].human) showDebtModal(idx);
-  else autoResolveDebt(idx);
+  if(players[idx].human){
+    if(shouldShowHumanDebtModal(idx)) showDebtModal(idx);
+  } else {
+    autoResolveDebt(idx);
+  }
   return players[idx].money>=0;
 }
 function checkBankruptcies(){
-  players.forEach((p,i)=>{ if(p.alive && p.money<0) ensureSolvent(i); });
+  players.forEach((p,i)=>{
+    if(!p.alive || p.money>=0) return;
+    if(p.human && i!==current) return;
+    ensureSolvent(i);
+  });
   const alive=players.map((p,i)=>p.alive?i:null).filter(x=>x!==null);
   if(alive.length===1 && !gameOver){
     showEndGame(alive[0]);
@@ -1810,11 +2156,36 @@ function aiBuild(idx){
 function ownedProps(idx){
   return tiles.map((t,i)=>({t,i})).filter(o=>isOwnable(o.t) && o.t.owner===idx);
 }
+function colorGroupHasBuildingsForTile(tileIdx){
+  const t=tiles[tileIdx];
+  return t?.type==='property' && tiles.some(x=>x.color===t.color && (x.houses||0)>0);
+}
+function canTradeTile(tileIdx){
+  return isOwnable(tiles[tileIdx]) && !colorGroupHasBuildingsForTile(tileIdx);
+}
+function transferableProps(idx){
+  return ownedProps(idx).filter(o=>canTradeTile(o.i));
+}
 function pairKey(a,b){ return [Math.min(a,b),Math.max(a,b)].join('-'); }
-function canNegotiate(a,b){ return players[a]?.alive && players[b]?.alive && !tradeBlocked.has(pairKey(a,b)); }
-function blockTrade(a,b){ tradeBlocked.add(pairKey(a,b)); }
+function canNegotiate(a,b){ return players[a]?.alive && players[b]?.alive; }
+function activeTradePenaltiesFor(idx){
+  return tradeBlocked.filter(b=>b.players.includes(idx) && (b.turns[idx]||0)>0).length;
+}
+function activeTradePenaltiesBetween(a,b){
+  const key=pairKey(a,b);
+  return tradeBlocked.filter(x=>x.key===key && x.players.some(p=>(x.turns[p]||0)>0)).length;
+}
+function blockTrade(a,b){
+  if(!players[a] || !players[b]) return;
+  if(activeTradePenaltiesBetween(a,b)>=3) return;
+  const x=Math.min(a,b), y=Math.max(a,b);
+  tradeBlocked.push({key:pairKey(a,b),players:[x,y],turns:{[x]:3,[y]:3}});
+}
 function resetTradeBlocksFor(idx){
-  [...tradeBlocked].forEach(k=>{ if(k.split('-').map(Number).includes(idx)) tradeBlocked.delete(k); });
+  tradeBlocked.forEach(b=>{
+    if(b.players.includes(idx)) b.turns[idx]=Math.max(0,(b.turns[idx]||0)-1);
+  });
+  tradeBlocked=tradeBlocked.filter(b=>b.players.some(p=>(b.turns[p]||0)>0));
 }
 function finishTradeConversation(result=false){
   if(tradeConversation && typeof tradeConversation.resolve==='function'){
@@ -1826,30 +2197,33 @@ function finishTradeConversation(result=false){
 function propTradeValue(forPlayerIdx, tileIdx){
   const t=tiles[tileIdx];
   if(!isOwnable(t)) return 0;
-  let v=t.price || 0;
-  v += passivePotential(forPlayerIdx,tileIdx);
+  let v=aiValuation(forPlayerIdx,tileIdx,false)*1.08;
   if(t.type==='property'){
     const same=tiles.filter(x=>x.color===t.color);
     const ownedByReceiver=same.filter(x=>x.owner===forPlayerIdx).length;
     const ownedByCurrentOwner=same.filter(x=>x.owner===t.owner).length;
-    v += (t.houses||0)*(t.house||0)*0.9;
-    if(ownedByReceiver===same.length-1) v += 360;
-    if(ownedByCurrentOwner===same.length) v += 260;
-    if(same.length===2) v += 25;
+    v += (t.houses||0)*(t.house||0)*0.65;
+    if(ownedByReceiver===same.length-1) v += 110;
+    if(ownedByCurrentOwner===same.length) v += 75;
+    if(same.length===2) v += 15;
   }
   if(t.type==='station'){
     const n=tiles.filter(x=>x.type==='station'&&x.owner===forPlayerIdx).length;
-    v += n*90;
+    v += n*35;
   }
   if(t.type==='utility'){
     const n=tiles.filter(x=>x.type==='utility'&&x.owner===forPlayerIdx).length;
-    v += n*45;
+    v += n*25;
   }
-  return Math.round(v);
+  return Math.max(0,Math.round(v));
 }
 
 function playerNetWorth(idx){
-  return players[idx].money + tiles.reduce((s,t)=>s+(t.owner===idx?(t.price||0)+((t.houses||0)*(t.house||0)):0),0);
+  return players[idx].money + tiles.reduce((s,t)=>{
+    if(t.owner!==idx) return s;
+    const base=(t.price||0)-(t.mortgaged?unmortgageCost(t):0);
+    return s+base+((t.houses||0)*(t.house||0));
+  },0);
 }
 function colorGroupScore(idx,color){
   const g=tiles.filter(t=>t.color===color);
@@ -1897,11 +2271,67 @@ function offerSummary(offer){
   return `<b>${players[offer.from].name}</b> ofrece: ${giveNames}${offer.giveMoney?` + ${offer.giveMoney}€`:''}<br>
   <b>${players[offer.from].name}</b> pide: ${askNames}${offer.askMoney?` + ${offer.askMoney}€`:''}`;
 }
+function tradeVisualNameHTML(idx){
+  return `<span class="trade-viz-name"><span class="trade-viz-token p${idx}"></span>${escapeHtml(players[idx]?.name||'Jugador')}</span>`;
+}
+function tradeVisualCardHTML(tileIdx){
+  const t=tiles[tileIdx];
+  if(!t) return '';
+  return `<div class="trade-viz-item trade-viz-card" style="--bar:${tileCardBarColor(t)}"><span></span><b>${escapeHtml(t.name)}</b><small>${t.price||0}€</small></div>`;
+}
+function tradeVisualMoneyHTML(amount){
+  return amount>0 ? `<div class="trade-viz-item trade-viz-money">+${amount}€</div>` : '';
+}
+function tradeVisualSideHTML(idx, props, money, side){
+  const items=[...props.map(tradeVisualCardHTML), tradeVisualMoneyHTML(money)].filter(Boolean).join('');
+  return `<div class="trade-viz-side ${side}" data-side="${side}">
+    <div class="trade-viz-player">${tradeVisualNameHTML(idx)}</div>
+    <div class="trade-viz-stack">${items || '<div class="trade-viz-empty">Sin cesiones</div>'}</div>
+  </div>`;
+}
+function tradeVisualTitleHTML(prefix,a,b=null){
+  return b===null ? `${prefix} ${tradeVisualNameHTML(a)}` : `${prefix} ${tradeVisualNameHTML(a)} e ${tradeVisualNameHTML(b)}`;
+}
+function tradeVisualHTML(offer,title){
+  return `<div class="trade-viz-shell">
+    <div class="trade-viz-title">${title}</div>
+    <div class="trade-viz-board">
+      ${tradeVisualSideHTML(offer.from,offer.giveProps,offer.giveMoney,'from')}
+      <div class="trade-viz-arrow">↔</div>
+      ${tradeVisualSideHTML(offer.to,offer.askProps,offer.askMoney,'to')}
+    </div>
+  </div>`;
+}
+function animateTradeVisual(root=document){
+  const shell=root.querySelector?.('.trade-viz-shell') || document.querySelector('.trade-viz-shell');
+  if(!shell) return;
+  shell.classList.remove('exchange-animate');
+  void shell.offsetWidth;
+  shell.classList.add('exchange-animate');
+}
+function showAITradeSummary(offer,label='Intercambio IA'){
+  document.querySelector('.ai-trade-toast')?.remove();
+  const box=document.createElement('div');
+  box.className='ai-trade-toast trade-visual-toast';
+  box.innerHTML=tradeVisualHTML(offer,tradeVisualTitleHTML('Intercambio entre',offer.from,offer.to));
+  document.body.appendChild(box);
+  requestAnimationFrame(()=>{
+    box.classList.add('show');
+    setTimeout(()=>animateTradeVisual(box),260);
+  });
+  setTimeout(()=>{
+    box.classList.remove('show');
+    box.classList.add('hiding');
+    setTimeout(()=>box.remove(),520);
+  },6500);
+}
 function validateOfferOwnership(offer){
   if(offer.giveMoney>players[offer.from].money) return `${players[offer.from].name} no tiene tanto dinero.`;
   if(offer.askMoney>players[offer.to].money) return `${players[offer.to].name} no tiene tanto dinero.`;
   if(offer.giveProps.some(id=>tiles[id].owner!==offer.from)) return 'Una propiedad ofrecida ya no pertenece a quien la ofrece.';
   if(offer.askProps.some(id=>tiles[id].owner!==offer.to)) return 'Una propiedad pedida ya no pertenece a quien la tiene.';
+  const blocked=[...offer.giveProps,...offer.askProps].find(id=>colorGroupHasBuildingsForTile(Number(id)));
+  if(blocked!==undefined) return `No se puede intercambiar ${tiles[blocked].name}: antes vende todas las casas/hoteles de ese grupo de color.`;
   return null;
 }
 function aiThreshold(idx){
@@ -1918,10 +2348,17 @@ function evaluateOffer(offer){
   if(ratio<0.45 || ratio>2.20) return {ok:false,html:`Oferta demasiado desequilibrada; parece regalo o abuso.<br>Recibe ${players[offer.to].name}: <b>${toReceiver}€</b> · Recibe ${players[offer.from].name}: <b>${toSender}€</b>`};
   let receiverNeed=aiThreshold(offer.to);
   const receiver=players[offer.to], sender=players[offer.from];
+  const receiverCashBefore=receiver.money;
   const receiverCashAfter=receiver.money + offer.giveMoney - offer.askMoney;
   const senderCashAfter=sender.money - offer.giveMoney + offer.askMoney;
+  const receiverWorth=Math.max(1,playerNetWorth(offer.to));
+  const cashRatio=receiverCashBefore/receiverWorth;
   if(receiverCashAfter<180) receiverNeed += 0.28;
   if(receiverCashAfter<350) receiverNeed += 0.12;
+  if(offer.giveMoney>0 && receiverCashBefore<260) receiverNeed -= 0.18;
+  if(offer.giveMoney>0 && cashRatio<0.18) receiverNeed -= 0.12;
+  if(offer.giveMoney>0 && receiverCashBefore>900) receiverNeed += 0.10;
+  if(offer.giveMoney>0 && cashRatio>0.48) receiverNeed += 0.10;
   if(senderCashAfter>receiverCashAfter+600) receiverNeed += 0.10;
   // Si el trato entrega grupo completo o posición estratégica al rival, exigir prima.
   for(const id of offer.askProps){
@@ -1935,12 +2372,13 @@ function evaluateOffer(offer){
   // Si recibe potencial de crecimiento pasivo, baja algo la exigencia.
   const incomingPassive=offer.giveProps.reduce((s,id)=>s+passivePotential(offer.to,id),0);
   if(incomingPassive>350) receiverNeed -= 0.10;
+  receiverNeed=Math.max(0.85,Math.min(1.30,receiverNeed));
   const margin=Math.round(toReceiver - toSender*receiverNeed);
   return {
     ok:true,
     accept: players[offer.to].human ? null : margin >= (receiver.diff==='hard'?35:receiver.diff==='medium'?5:-35),
     toReceiver,toSender,margin,receiverNeed,
-    html:`Valor para ${players[offer.to].name}: <b>${toReceiver}€</b><br>Valor cedido: <b>${toSender}€</b><br>${players[offer.to].human?'Decides tú.':(margin>=0?`Puede aceptar. Margen: <b>+${margin}€</b>`:`Probable rechazo. Faltan aprox. <b>${Math.abs(margin)}€</b>`) }`
+    html:`Valor para ${players[offer.to].name}: <b>${toReceiver}€</b><br>Valor cedido: <b>${toSender}€</b><br>${players[offer.to].human?`Decide ${players[offer.to].name}.`:(margin>=0?`Puede aceptar. Margen: <b>+${margin}€</b>`:`Probable rechazo. Faltan aprox. <b>${Math.abs(margin)}€</b>`) }`
   };
 }
 
@@ -1952,6 +2390,7 @@ function openTradeModal(targetIdx=null, forceHuman=false){
   selectedTradeFrom=traderIdx;
   const opponents=players.map((p,i)=>({p,i})).filter(o=>o.i!==traderIdx && o.p.alive && canNegotiate(traderIdx,o.i) && (targetIdx===null || o.i===targetIdx));
   const m=document.getElementById('modal'), mt=document.getElementById('modalTitle'), tx=document.getElementById('modalText'), ac=document.getElementById('modalActions');
+  m.classList.add('trade-modal');
   mt.textContent='Negociar intercambio';
   if(!opponents.length){
     tx.innerHTML='<p>No hay jugadores disponibles para negociar ahora.</p>';
@@ -1961,7 +2400,7 @@ function openTradeModal(targetIdx=null, forceHuman=false){
     return;
   }
   selectedTradeTarget=opponents[0].i;
-  tx.innerHTML=`<p>Elige rival y prepara una oferta. Si rechazas sin contraofertar, no se podrá insistir hasta tu siguiente turno.</p>
+  tx.innerHTML=`<p>Elige rival y prepara una oferta. Si se rechaza sin contraoferta, no se podrá insistir hasta el siguiente turno de este jugador.</p>
     <div id="tradeTargets" class="trade-targets">${opponents.map(o=>`<button class="trade-target ${o.i===selectedTradeTarget?'active':''}" onclick="setTradeTarget(${o.i})"><span class="swatch" style="background:${PLAYER_COLORS[o.i]}"></span>${o.p.name}</button>`).join('')}</div>
     <div id="tradeBody"></div>
     <div id="tradeResult" class="trade-result">Configura una oferta.</div>`;
@@ -1988,12 +2427,12 @@ function renderTradeBody(){
   const body=document.getElementById('tradeBody');
   body.innerHTML=`<div class="trade-grid">
     <div class="trade-col">
-      <h4>${players[fromIdx].name} ofrece</h4>
+      <h4>Ofreces</h4>
       <div class="trade-card-list">${your.length?your.map(o=>tradeCheck('giveProps',o,aiIdx)).join(''):'<span class="small">No tienes propiedades.</span>'}</div>
       <input id="giveMoney" class="trade-money" type="number" min="0" max="${players[fromIdx].money}" step="10" placeholder="Dinero que das"/>
     </div>
     <div class="trade-col">
-      <h4>${players[fromIdx].name} pide</h4>
+      <h4>Pides</h4>
       <div class="trade-card-list">${theirs.length?theirs.map(o=>tradeCheck('askProps',o,fromIdx)).join(''):'<span class="small">Este jugador no tiene propiedades.</span>'}</div>
       <input id="askMoney" class="trade-money" type="number" min="0" max="${players[aiIdx].money}" step="10" placeholder="Dinero que pides"/>
     </div>
@@ -2004,13 +2443,14 @@ function renderTradeBody(){
 function tradeCheck(name,o,receiverIdx){
   const c=tileCardBarColor(o.t);
   const price=propTradeValue(receiverIdx,o.i);
-  return `<label class="trade-card">
-    <input type="checkbox" name="${name}" value="${o.i}">
+  const blocked=!canTradeTile(o.i);
+  return `<label class="trade-card ${blocked?'disabled':''}">
+    <input type="checkbox" name="${name}" value="${o.i}" ${blocked?'disabled':''}>
     <div class="mini-bar" style="background:${c}"></div>
     <div class="mini-body">
       <div class="mini-name">${escapeHtml(o.t.name)}</div>
       <div class="mini-price">${price}€</div>
-      ${o.t.mortgaged?'<div class="small">Hipotecada</div>':''}
+      ${blocked?'<div class="small">Vende casas del grupo</div>':(o.t.mortgaged?'<div class="small">Hipotecada</div>':'')}
     </div>
   </label>`;
 }
@@ -2052,9 +2492,9 @@ function submitTradeOffer(){
   if(accepted){
     executeOffer(offer);
     r.innerHTML=`<b>${ai.name} acepta.</b> Intercambio realizado.`;
-    log(`<b>Intercambio:</b> Tú y ${ai.name} cerráis un trato.`);
+    log(`<b>Intercambio:</b> ${players[offer.from].name} y ${ai.name} cierran un trato.`);
     render();
-    setTimeout(()=>{closeModal();finishTradeConversation(true);showTurnActions();},900);
+    setTimeout(()=>{closeModal();finishTradeConversation(true);showTurnActions();},2100);
     return;
   }
   const counter=generateAICounterOffer(offer);
@@ -2063,10 +2503,10 @@ function submitTradeOffer(){
     r.innerHTML=`${ai.name} rechaza, pero manda una contraoferta:<br><br>${offerSummary(counter)}<br><br>${cev.html}`;
     const ac=document.getElementById('modalActions'); ac.innerHTML='';
     const accept=document.createElement('button'); accept.className='good'; accept.textContent='Aceptar contraoferta'; accept.onclick=()=>{executeOffer(counter);log(`<b>Contraoferta aceptada:</b> trato con ${ai.name}.`);render();closeModal();finishTradeConversation(true);showTurnActions();};
-    const reject=document.createElement('button'); reject.className='danger'; reject.textContent='Rechazar'; reject.onclick=()=>{blockTrade(0,offer.to);rejectedOfferMemory.add(offerSignature(counter));log(`Rechazas la contraoferta de ${ai.name}. No se podrá renegociar hasta el siguiente turno.`);closeModal();finishTradeConversation(false);showTurnActions();};
+    const reject=document.createElement('button'); reject.className='danger'; reject.textContent='Rechazar'; reject.onclick=()=>{blockTrade(offer.from,offer.to);rejectedOfferMemory.add(offerSignature(counter));log(`${players[offer.from].name} rechaza la contraoferta de ${ai.name}.`);closeModal();finishTradeConversation(false);showTurnActions();};
     ac.appendChild(accept); ac.appendChild(reject);
   } else {
-    blockTrade(0,offer.to);
+    blockTrade(offer.from,offer.to);
     rejectedOfferMemory.add(offerSignature(offer));
     r.innerHTML=`${ai.name} rechaza la oferta y no propone contraoferta.<br><span class="small">No podrás negociar con este jugador hasta el siguiente turno.</span>`;
     log(`${ai.name} rechaza una propuesta de intercambio.`);
@@ -2105,10 +2545,11 @@ function executeOffer(offer){
 
 function generateSmartOffer(from,to){
   if(!canNegotiate(from,to)) return null;
-  const fromProps=ownedProps(from), toProps=ownedProps(to);
+  const fromProps=transferableProps(from), toProps=transferableProps(to);
   if(!toProps.length) return null;
   const fromWorth=playerNetWorth(from), toWorth=playerNetWorth(to);
-  const aggression=players[from].diff==='hard'?1.10:players[from].diff==='medium'?0.98:0.84;
+  const diff=players[from].diff;
+  const aggression=diff==='hard'?1.06:diff==='medium'?0.96:0.84;
   const candidates=toProps.map(o=>{
     const t=o.t;
     let want=propTradeValue(from,o.i);
@@ -2117,35 +2558,38 @@ function generateSmartOffer(from,to){
       const g=tiles.filter(x=>x.color===t.color);
       const fromHas=g.filter(x=>x.owner===from).length;
       const toHas=g.filter(x=>x.owner===to).length;
-      if(fromHas===g.length-1) want+=420;
-      if(toHas===g.length) danger+=280;
+      if(fromHas===g.length-1) want+=250;
+      if(toHas===g.length) danger+=180;
     }
-    // Si el otro va perdiendo mucho, será menos proclive a vender motor de crecimiento.
     if(toWorth<fromWorth-500) danger+=120;
     return {id:o.i,score:want-danger,want,danger};
   }).sort((a,b)=>b.score-a.score);
   for(const ask of candidates.slice(0,4)){
-    if(ask.score<80 && players[from].diff!=='hard') continue;
+    if(ask.score<70 && diff!=='hard') continue;
     let giveProps=[];
     let giveMoney=Math.ceil((ask.want*aggression)/10)*10;
     const useful=fromProps.map(o=>({id:o.i,val:propTradeValue(to,o.i),self:propTradeValue(from,o.i)}))
-      .filter(x=>x.val>x.self*.95)
-      .sort((a,b)=>(b.val-b.self)-(a.val-a.self))[0];
-    if(useful && useful.val>220 && Math.random()<(players[from].diff==='hard'?0.45:0.25)){
-      giveProps.push(useful.id);
-      giveMoney=Math.max(0,giveMoney-Math.floor(useful.val*.75/10)*10);
+      .filter(x=>x.val>x.self*.75)
+      .sort((a,b)=>(b.val-b.self)-(a.val-a.self));
+    const propChance=diff==='hard'?0.70:diff==='medium'?0.50:0.30;
+    if(useful[0] && useful[0].val>140 && Math.random()<propChance){
+      giveProps.push(useful[0].id);
+      giveMoney=Math.max(0,giveMoney-Math.floor(useful[0].val*.90/10)*10);
     }
-    const reserve=players[from].diff==='hard'?220:players[from].diff==='medium'?330:470;
+    if(useful[1] && giveMoney>220 && diff!=='easy' && Math.random()<0.28){
+      giveProps.push(useful[1].id);
+      giveMoney=Math.max(0,giveMoney-Math.floor(useful[1].val*.70/10)*10);
+    }
+    const reserve=diff==='hard'?220:diff==='medium'?330:470;
     giveMoney=Math.min(giveMoney, Math.max(0,players[from].money-reserve));
     if(giveMoney<20 && !giveProps.length) continue;
     const offer={from,to,giveProps,askProps:[ask.id],giveMoney,askMoney:0};
-    // Si ya se rechazó algo idéntico, cambia el dinero o no lo mandes.
     if(rejectedOfferMemory.has(offerSignature(offer))){
       if(players[from].money-giveMoney>reserve+80) offer.giveMoney+=80;
       else continue;
     }
     const ev=evaluateOffer(offer);
-    if(ev.ok && (ev.accept || players[from].diff==='hard')) return offer;
+    if(ev.ok && (ev.accept || (players[to]?.human && diff!=='easy') || diff==='hard')) return offer;
   }
   return null;
 }
@@ -2155,26 +2599,28 @@ async function maybeAITrade(idx){
   if(!p || p.human || !p.alive || gameOver) return;
   const owned=ownedProps(idx).length;
   // Más activa: no siempre, pero sí visible. Baja si muchos rechazos activos.
-  const activeBlocks=[...tradeBlocked].filter(k=>k.split('-').map(Number).includes(idx)).length;
-  let chance=(p.diff==='hard'?0.72:p.diff==='medium'?0.54:0.34) + Math.min(.22, owned*.035) - activeBlocks*.08;
-  chance=Math.max(.18, Math.min(.82,chance));
+  const activeBlocks=activeTradePenaltiesFor(idx);
+  let chance=(p.diff==='hard'?0.40:p.diff==='medium'?0.30:0.20) + Math.min(.22, owned*.035) - activeBlocks*.08;
+  chance=Math.max(.10, Math.min(.70,chance));
   if(Math.random()>chance) return;
   let targets=players.map((q,i)=>i).filter(i=>i!==idx && players[i].alive && canNegotiate(idx,i));
   if(!targets.length) return;
   // Que a veces prioricen al humano para que se vea el sistema.
-  if(players[0].alive && canNegotiate(idx,0) && Math.random()<0.55) {
-    targets=[0,...targets.filter(x=>x!==0)];
+  const humans=targets.filter(i=>players[i].human);
+  if(humans.length && Math.random()<0.55) {
+    const h=humans[rand(0,humans.length-1)];
+    targets=[h,...targets.filter(x=>x!==h)];
   }
   let best=null, bestScore=-Infinity;
   for(const t of targets){
     const o=generateSmartOffer(idx,t);
     if(!o) continue;
     const ev=evaluateOffer(o);
-    const score=(ev.toSender||0)-(ev.toReceiver||0)*0.12 + (t===0?85:0) + Math.random()*70;
+    const score=(ev.toSender||0)-(ev.toReceiver||0)*0.12 + (players[t].human?35:0) + Math.random()*70;
     if(score>bestScore){best=o;bestScore=score;}
   }
   if(!best) return;
-  if(best.to===0){
+  if(players[best.to]?.human){
     await showIncomingOffer(best);
   } else {
     resolveAITrade(best);
@@ -2187,12 +2633,14 @@ function resolveAITrade(offer){
   if(ev.ok && ev.accept){
     executeOffer(offer);
     log(`<b>Intercambio IA:</b> ${players[offer.from].name} y ${players[offer.to].name} comercian.`);
+    showAITradeSummary(offer,'Intercambio IA');
     return true;
   }
   const counter=generateAICounterOffer({from:offer.from,to:offer.to,giveProps:offer.giveProps,askProps:offer.askProps,giveMoney:offer.giveMoney,askMoney:offer.askMoney});
   if(counter && evaluateOffer(counter).accept){
     executeOffer(counter);
     log(`<b>Contraoferta IA:</b> ${players[offer.from].name} y ${players[offer.to].name} llegan a un trato.`);
+    showAITradeSummary(counter,'Contraoferta IA');
     return true;
   }
   blockTrade(offer.from,offer.to);
@@ -2203,21 +2651,25 @@ function resolveAITrade(offer){
 function showIncomingOffer(offer){
   return new Promise(resolve=>{
     const m=document.getElementById('modal'), mt=document.getElementById('modalTitle'), tx=document.getElementById('modalText'), ac=document.getElementById('modalActions');
-    mt.textContent=`Oferta de ${players[offer.from].name}`;
-    const ev=evaluateOffer(offer);
-    tx.innerHTML=`<p>Una IA quiere negociar contigo:</p><div class="trade-result">${offerSummary(offer)}<br><br>${ev.html}</div>`;
+    mt.textContent='';
+    evaluateOffer(offer);
+    tx.innerHTML=tradeVisualHTML(offer,tradeVisualTitleHTML('Oferta de',offer.from));
     ac.innerHTML='';
-    const accept=document.createElement('button'); accept.className='good'; accept.textContent='Aceptar'; accept.onclick=()=>{executeOffer(offer);log(`<b>Aceptas oferta:</b> trato con ${players[offer.from].name}.`);closeModal();render();resolve(true);};
+    const accept=document.createElement('button'); accept.className='good'; accept.textContent='Aceptar'; accept.onclick=()=>{
+      animateTradeVisual(m);
+      setTimeout(()=>{executeOffer(offer);log(`<b>Aceptas oferta:</b> trato con ${players[offer.from].name}.`);closeModal();render();resolve(true);},620);
+    };
     const counter=document.createElement('button'); counter.className='primary'; counter.textContent='Mandar contraoferta'; counter.onclick=()=>{closeModal();tradeConversation={resolve,from:offer.to,to:offer.from};openTradeModal(offer.from,true);};
-    const reject=document.createElement('button'); reject.className='danger'; reject.textContent='Rechazar'; reject.onclick=()=>{blockTrade(offer.to,offer.from);rejectedOfferMemory.add(offerSignature(offer));log(`Rechazas la oferta de ${players[offer.from].name}. No se podrá renegociar hasta tu siguiente turno.`);closeModal();render();resolve(false);};
+    const reject=document.createElement('button'); reject.className='danger'; reject.textContent='Rechazar'; reject.onclick=()=>{blockTrade(offer.to,offer.from);rejectedOfferMemory.add(offerSignature(offer));log(`${players[offer.to].name} rechaza la oferta de ${players[offer.from].name}.`);closeModal();render();resolve(false);};
     ac.appendChild(accept); ac.appendChild(counter); ac.appendChild(reject);
-    m.classList.add('show');
+    m.classList.add('show','trade-visual-modal');
   });
 }
 
 function nextAlive(start){let i=start;do{i=(i+1)%players.length;}while(!players[i].alive);return i;}
 async function endTurn(){
   if(gameOver || busy || auctionActive || extraRollAvailable || debtLock) return;
+  if(players[current]?.human && players[current].money<0){ ensureSolvent(current); return; }
   hideTilePop();
   hideTurnActions();
   busy=true; render();
@@ -2227,7 +2679,9 @@ async function endTurn(){
   current=nextAlive(current);
   resetTradeBlocksFor(current);
   rolled=false; extraRollAvailable=false; lastRollTotal=0;
-  busy=false; render(); maybeAI();
+  busy=false; render();
+  if(players[current]?.human && players[current].money<0){ ensureSolvent(current); return; }
+  maybeAI();
 }
 function maybeAI(){
   const p=players[current];
@@ -2240,15 +2694,41 @@ function maybeAI(){
   setTimeout(()=>rollDice(true), 2000);
 }
 
+function escapeRegExp(s){
+  return String(s).replace(/[.*+?^\\${}()|[\]\\]/g,'\\$&').replace(/\s+/g,'\\s+');
+}
+function colorizeLogPlayers(msg){
+  let html=String(msg);
+  if(!players?.length) return html;
+  const names=players.map((p,i)=>({name:p?.name||'',color:PLAYER_COLORS[i]||'#fff'})).filter(x=>x.name).sort((a,b)=>b.name.length-a.name.length);
+  names.forEach(({name,color})=>{
+    const re=new RegExp(`(?![^<]*>)(${escapeRegExp(name)})`,'g');
+    html=html.replace(re,`<span class="log-player-name" style="color:${color}">$1</span>`);
+  });
+  return html;
+}
 function log(msg){
   const l=document.getElementById('log');
-  const d=document.createElement('div'); d.innerHTML=msg; l.prepend(d);
+  if(!l) return;
+  const before=[...l.children].map(el=>[el,el.getBoundingClientRect()]);
+  const d=document.createElement('div');
+  d.className='log-entry';
+  d.innerHTML=colorizeLogPlayers(msg);
+  l.prepend(d);
+  requestAnimationFrame(()=>{
+    d.classList.add('log-entry-visible');
+    before.forEach(([el,first])=>{
+      const last=el.getBoundingClientRect();
+      const dy=first.top-last.top;
+      if(Math.abs(dy)>1) el.animate([{transform:`translateY(${dy}px)`},{transform:'translateY(0)'}],{duration:360,easing:'cubic-bezier(.2,.8,.2,1)'});
+    });
+  });
 }
 
 function modal(title,html,actions){
   const m=document.getElementById('modal');
   m.onclick=null;
-  m.classList.remove('end-modal','win','lose','hiding','property-detail-modal');
+  m.classList.remove('end-modal','win','lose','hiding','property-detail-modal','trade-modal','auction-modal','jail-modal','trade-visual-modal','new-game-modal');
   document.getElementById('modalTitle').textContent=title;
   document.getElementById('modalText').innerHTML=html;
   const a=document.getElementById('modalActions'); a.innerHTML='';
@@ -2260,7 +2740,7 @@ function closeModal(){
   if(!m) return;
   m.classList.remove('show');
   m.onclick=null;
-  setTimeout(()=>{ if(!m.classList.contains('show')) m.classList.remove('end-modal','win','lose','hiding','property-detail-modal'); },310);
+  setTimeout(()=>{ if(!m.classList.contains('show')) m.classList.remove('end-modal','win','lose','hiding','property-detail-modal','trade-modal','auction-modal','jail-modal','trade-visual-modal','new-game-modal'); },310);
 }
 function toggleFullscreen(){
   const doc=document;
@@ -2270,11 +2750,20 @@ function toggleFullscreen(){
     (doc.exitFullscreen?.()||Promise.resolve()).catch(()=>{});
   }
 }
+function requestNewGame(){
+  if(!gameStarted || gameOver || document.body.classList.contains('in-setup')){ showSetup(); return; }
+  modal('Nueva partida', '<div class="new-game-question"><p>¿Seguro que quieres salir de la partida actual?</p></div>', [
+    {txt:'Cancelar',fn:closeModal},
+    {txt:'Salir',cls:'danger',fn:showSetup}
+  ]);
+  document.getElementById('modal')?.classList.add('new-game-modal');
+}
+
 function showHelp(){
   modal('Reglas rápidas',
-  `<p>Compra calles de Toledo, cobra alquileres y completa grupos de color para construir casas y hoteles.</p>
-  <p>Si caes en una propiedad libre puedes comprarla o abrir subasta. Las subastas se muestran en pantalla con pujas visibles y temporizador.</p>
-  <p>Al pasar por Salida cobras 200€. Parking gratuito acumula multas e impuestos. Cárcel: sales con dobles o pagando tras intentos.</p>`,
+  `<p>Compra propiedades, cobra alquileres y completa grupos de color para construir casas y hoteles.</p>
+  <p>Si caes en una propiedad libre puedes comprarla o abrir subasta; si pertenece a otro jugador, pagas el alquiler correspondiente.</p>
+  <p>Al pasar por Salida cobras 200€; si vas último en patrimonio cobras 350€. El primer impuesto cobra un 30% del capital liquido y el ultimo un 15%; ambos van al Parking gratuito. En la cárcel sales sacando dobles, pagando o tras agotar intentos.</p>`,
   [{txt:'Cerrar',fn:closeModal}]);
 }
 
@@ -2284,5 +2773,23 @@ function handleButtonSfxClick(e){
   playButtonSound();
 }
 document.addEventListener('click',handleButtonSfxClick,true);
+
+function closeAudioMenuSmooth(menu=document.querySelector('.audio-menu[open]')){
+  if(!menu || menu.classList.contains('closing')) return;
+  menu.classList.add('closing');
+  setTimeout(()=>{ menu.open=false; menu.classList.remove('closing'); },230);
+}
+function initAudioMenu(){
+  const menu=document.querySelector('.audio-menu');
+  const summary=menu?.querySelector('summary');
+  if(!menu || !summary) return;
+  summary.addEventListener('click',e=>{
+    if(menu.open){ e.preventDefault(); closeAudioMenuSmooth(menu); }
+  });
+  document.addEventListener('pointerdown',e=>{
+    if(menu.open && !menu.contains(e.target)) closeAudioMenuSmooth(menu);
+  });
+}
+initAudioMenu();
 
 showSetup();

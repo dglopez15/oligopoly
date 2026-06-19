@@ -1,0 +1,121 @@
+/* Fallout 4 board skin */
+body.theme-fallout{
+  --tile-paper:#0d2110;
+  --tile-corner:#081609;
+  --tile-font:"Roboto Condensed","Arial Narrow","Bahnschrift",Arial,sans-serif;
+  --logo-font:"Roboto Condensed","Arial Narrow","Bahnschrift",Arial,sans-serif;
+  --ui-font:"Roboto Condensed","Arial Narrow","Bahnschrift",Arial,sans-serif;
+}
+
+body.theme-fallout .logo{
+  color:#9cff57;
+  text-shadow:0 0 10px #9cff57aa,0 5px 18px #000;
+  letter-spacing:0;
+}
+
+body.theme-fallout .logo small{
+  color:#d8ffd0;
+}
+
+body.theme-fallout .center{
+  background:#071007;
+  box-shadow:inset 0 0 0 1px #9cff5744,inset 0 0 42px #000b;
+}
+
+body.theme-fallout .center-map{
+  background-image:url("../assets/images/board.jpg");
+}
+
+body.theme-fallout .tile{
+  border-color:#1f5e22;
+  box-shadow:inset 0 -8px 14px #00000044;
+}
+
+body.theme-fallout .tile.corner{
+  background:#081609;
+}
+
+body.theme-fallout .tile.special{
+  background:#0b210c;
+}
+
+body.theme-fallout .tile.special:has(.big-icon.icon-chance),
+body.theme-fallout .tile.special:has(.big-icon.icon-community),
+body.theme-fallout .tile.special:has(.icon-chance),
+body.theme-fallout .tile.special:has(.icon-community){
+  background:url("../assets/images/texture.png")!important;
+  background-size:cover!important;
+  background-position:center!important;
+  box-shadow:inset 0 -8px 14px #00000044!important;
+}
+
+body.theme-fallout .tile,
+body.theme-fallout .tile-content,
+body.theme-fallout .tile-name,
+body.theme-fallout .tile-price{
+  color:#9cff57!important;
+  text-shadow:0 0 5px #9cff5777,0 1px 2px #000!important;
+}
+
+/* Fallout corner/special icon filters */
+body.theme-fallout #tile0 .big-icon img,
+body.theme-fallout #tile10 .big-icon img,
+body.theme-fallout #tile20 .big-icon img,
+body.theme-fallout #tile30 .big-icon img{
+  filter:var(--special-icon-filter,none) drop-shadow(0 0 5px #9cff57aa) drop-shadow(0 0 12px #9cff5777)!important;
+}
+
+body.theme-fallout .tile.special .icon-chance img,
+body.theme-fallout .tile.special .icon-community img{
+  filter:none!important;
+}
+
+/* Fallout card text color */
+body.theme-fallout{
+  --fallout-card-ink:var(--notice-card-accent,#9cff57);
+}
+
+body.theme-fallout .tile-pop,
+body.theme-fallout .tile-pop *,
+body.theme-fallout .card-face,
+body.theme-fallout .card-face *,
+body.theme-fallout .draw-card-face.card-back,
+body.theme-fallout .draw-card-face.card-back *,
+body.theme-fallout .parking-reward.card-face-like,
+body.theme-fallout .parking-reward.card-face-like *,
+body.theme-fallout .turn-actions-card,
+body.theme-fallout .turn-actions-card *,
+body.theme-fallout .tool-btn:not(.primary),
+body.theme-fallout .tool-btn:not(.primary) *,
+body.theme-fallout .corner-player,
+body.theme-fallout .corner-player *,
+body.theme-fallout .owned-mini-card,
+body.theme-fallout .owned-mini-card *,
+body.theme-fallout .trade-card,
+body.theme-fallout .trade-card *,
+body.theme-fallout .owned-detail-back-card,
+body.theme-fallout .owned-detail-back-card *{
+  color:var(--fallout-card-ink)!important;
+}
+
+/* Fallout action button text reset */
+body.theme-fallout .tile-pop .pop-actions button,
+body.theme-fallout .tile-pop button.good,
+body.theme-fallout .tile-pop button.primary,
+body.theme-fallout .tile-pop button.danger,
+body.theme-fallout .modal #modalActions button,
+body.theme-fallout .turn-actions-card button,
+body.theme-fallout .owned-mini-card button{
+  color:#111!important;
+}
+
+/* Fallout dice pip glow */
+body.theme-fallout .die .pip{
+  box-shadow:0 0 5px #9cff57aa,0 0 12px #9cff5777,inset 0 1px 0 rgba(0,0,0,.35)!important;
+}
+
+/* Fallout parking card icon inherits tile glow */
+body.theme-fallout .parking-flip .parking-front .parking-card-icon,
+body.theme-fallout .parking-reward .parking-card-icon{
+  filter:var(--special-icon-filter,none) drop-shadow(0 0 5px #9cff57aa) drop-shadow(0 0 12px #9cff5777)!important;
+}
