@@ -13,31 +13,40 @@
 
 <div id="setupOverlay" class="setup-overlay">
   <div class="setup-card">
-    <h2>Configurar partida</h2>
+    <h2>CONFIGURAR PARTIDA</h2>
     <div class="setup-grid">
-      <div class="setup-field">
-        <label for="setupBoardTheme">Tablero</label>
-        <select id="setupBoardTheme" onchange="previewSetupTheme()">
-          <option value="toledo" selected>Toledo</option>
-          <option value="portal">Portal / Aperture</option>
-          <option value="fallout">Fallout 4</option>
-        </select>
-      </div>
-      <div class="setup-field">
-        <label for="setupPlayerCount">Número de jugadores</label>
-        <select id="setupPlayerCount" onchange="updateSetupNames()">
-          <option value="2">2 jugadores</option>
-          <option value="3">3 jugadores</option>
-          <option value="4" selected>4 jugadores</option>
-        </select>
-      </div>
+      <section class="setup-fold setup-board-fold">
+        <h3 class="setup-fold-title">TABLERO</h3>
+        <div class="setup-field setup-fold-content">
+          <label for="setupBoardTheme">Tablero</label>
+          <select id="setupBoardTheme" onchange="previewSetupTheme()">
+            <option value="toledo" selected>Toledo</option>
+            <option value="portal">Portal / Aperture</option>
+            <option value="fallout">Fallout 4</option>
+          </select>
+        </div>
+      </section>
+      <section class="setup-fold setup-count-fold">
+        <h3 class="setup-fold-title">NUMERO DE JUGADORES</h3>
+        <div class="setup-field setup-fold-content">
+          <label for="setupPlayerCount">Número de jugadores</label>
+          <select id="setupPlayerCount" onchange="updateSetupNames()">
+            <option value="2">2 jugadores</option>
+            <option value="3">3 jugadores</option>
+            <option value="4" selected>4 jugadores</option>
+          </select>
+        </div>
+      </section>
     </div>
-    <div class="setup-names">
+    <section class="setup-fold setup-players-fold">
+      <h3 class="setup-fold-title">JUGADORES</h3>
+      <div class="setup-names">
       <div class="setup-field setup-name-row" data-player="0"><label>Jugador 1</label><div class="setup-player-controls"><input id="setupP0Name" value="Jugador 1"><select id="setupP0Type" disabled><option value="human" selected>Humano local</option></select></div></div>
       <div class="setup-field setup-name-row" data-player="1"><label>Jugador 2</label><div class="setup-player-controls"><input id="setupP1Name" value="IA 1"><select id="setupP1Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
       <div class="setup-field setup-name-row" data-player="2"><label>Jugador 3</label><div class="setup-player-controls"><input id="setupP2Name" value="IA 2"><select id="setupP2Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
       <div class="setup-field setup-name-row" data-player="3"><label>Jugador 4</label><div class="setup-player-controls"><input id="setupP3Name" value="IA 3"><select id="setupP3Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
-    </div>
+      </div>
+    </section>
     <div id="setupThemePreview" class="setup-theme-preview"></div>
     <div class="setup-actions">
       <button class="primary" onclick="startConfiguredGame()">Empezar partida</button>

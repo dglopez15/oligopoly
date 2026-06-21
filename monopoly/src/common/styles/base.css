@@ -17,15 +17,6 @@
 html,body{margin:0;min-height:100%;background:radial-gradient(circle at 30% 0%,var(--page-bg-glow) 0,var(--page-bg) 45%,#050608 100%);color:var(--text);font-family:var(--ui-font,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif)}
 button,input,select{font-family:inherit}
 .app{display:grid;grid-template-columns:minmax(300px,410px) max-content minmax(300px,410px);grid-template-rows:auto auto;gap:18px;padding:24px;max-width:none;min-height:100vh;margin:0 auto;align-items:center;justify-content:center}
-header{display:none}
-h1{font-size:22px;margin:0;letter-spacing:.4px}
-.subtitle{color:var(--muted);font-size:13px}
-.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-
-.setup-details{position:relative}
-.setup-details summary{cursor:pointer;background:#2a3240;border-radius:12px;padding:10px 12px;font-weight:900}
-.player-name-grid{position:absolute;right:0;top:42px;z-index:50;background:#171b22;border:1px solid #303846;border-radius:14px;padding:10px;display:grid;gap:7px;box-shadow:0 18px 45px #0009;min-width:220px}
-.player-name-grid input{width:100%;padding:8px 9px}
 button,select,input{border:0;border-radius:12px;padding:10px 12px;background:#2a3240;color:var(--text);font-weight:800}
 button{cursor:pointer}
 button:hover{filter:brightness(1.12)}
@@ -59,12 +50,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tool-btn-text{width:160px;font-size:14px;font-weight:1000;letter-spacing:0;text-align:center}
 .audio-menu>.tool-btn{width:54px;min-width:54px;padding:0}
 .tool-btn.primary{background:linear-gradient(135deg,var(--gold),var(--notice-card-accent));color:#111}
-.tool-icon{width:23px;height:23px;display:block;position:relative}
-.new-game-icon::before{content:"";position:absolute;inset:3px;border:3px solid currentColor;border-radius:50%;border-right-color:transparent}
-.new-game-icon::after{content:"";position:absolute;right:0;top:1px;border-left:8px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;transform:rotate(-24deg)}
-.rules-icon::before{content:"";position:absolute;left:4px;top:2px;width:14px;height:19px;border:3px solid currentColor;border-radius:2px}
-.rules-icon::after{content:"";position:absolute;left:8px;top:8px;width:9px;height:3px;background:currentColor;box-shadow:0 6px 0 currentColor}
-.settings-img,.settings-fallback{width:24px;height:24px;display:block}
+.settings-img,.settings-fallback{display:block}
+.settings-fallback{position:relative}
 .settings-fallback::before{content:"";position:absolute;inset:2px;border:4px solid currentColor;border-radius:50%;box-shadow:0 -8px 0 -5px currentColor,0 8px 0 -5px currentColor,8px 0 0 -5px currentColor,-8px 0 0 -5px currentColor}
 .audio-menu{position:relative}
 .audio-menu summary{list-style:none}
@@ -193,8 +180,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tile.special .big-icon.icon-go,
 .tile.special .big-icon.icon-gotojail{width:78px!important;height:78px!important}
 
-.question{font-size:76px;font-weight:1000;line-height:.9;color:#050505;display:grid;place-items:center}
-.corner .question{font-size:70px}
 .houses{position:absolute;left:4px;right:4px;top:3px;height:12px;display:flex;gap:3px;align-items:center;justify-content:center;z-index:4;pointer-events:none}
 .tile.bottom .houses{top:auto;bottom:3px}
 .tile.left .houses{left:2px;right:auto;top:50%;bottom:auto;width:13px;height:auto;transform:translateY(-50%);flex-direction:column;gap:2px}
@@ -229,8 +214,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pop-actions{justify-content:center}
 .pop-actions button,.turn-actions-card .actions button{font-size:15px!important;padding:13px 17px!important;border-radius:15px!important;min-width:118px;box-shadow:0 8px 18px #0005}
 .turn-actions-card .actions button{min-width:132px}
-.buy-choice-note{font-size:12px;color:#5e533f;font-weight:900;margin-top:6px}
-
 .tile-pop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,84%);background:var(--notice-card-bg);color:#111;border:3px solid var(--notice-card-border);border-radius:22px;padding:0;box-shadow:0 22px 90px #000d;z-index:12;display:none;text-align:left;overflow:hidden}
 .tile-pop.show{display:block;animation:cardIn .47s cubic-bezier(.2,.9,.24,1)}
 .tile-pop.hiding{display:block;animation:cardOut .31s ease forwards}
@@ -252,11 +235,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .card-back p{margin:0;font-size:15px;line-height:1.32;font-weight:800;color:#2f2d27}
 .card-deck-label{font-size:12px;text-transform:uppercase;letter-spacing:.6px;font-weight:1000;color:#5d5140;margin-bottom:2px}
 
-.card-pop-icon{width:46px;height:46px;object-fit:contain;display:inline-block;vertical-align:middle;margin-right:8px;padding:4px;box-sizing:border-box}
-.card-pop-deck{font-size:12px;font-weight:900;letter-spacing:.4px;color:#5d5140;text-transform:uppercase;margin-bottom:4px}
-.card-pop-title{font-size:20px;font-weight:1000;line-height:1.05;color:#111}
-.card-pop-text{font-size:14px;line-height:1.35;color:#2f2d27;font-weight:750;margin-top:8px}
-
 @keyframes cardIn{from{transform:translate(-50%,-45%) rotateX(8deg) scale(.94);opacity:0}to{transform:translate(-50%,-50%) rotateX(0) scale(1);opacity:1}}
 @keyframes cardOut{from{transform:translate(-50%,-50%) scale(1);opacity:1}to{transform:translate(-50%,-54%) scale(.96);opacity:0}}
 
@@ -276,9 +254,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .trade-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .trade-col{background:#202632;border:1px solid #333b4a;border-radius:14px;padding:10px}
 .trade-col h4{margin:0 0 8px}
-.trade-props{max-height:150px;overflow:auto;display:grid;gap:5px}
-.trade-props label{display:block;background:#151922;border-radius:8px;padding:6px;font-size:12px}
-
 .trade-card-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;max-height:230px;overflow:auto}
 .trade-card{position:relative;background:#efe4c9;color:#111;border:2px solid #111;border-radius:12px;overflow:hidden;padding:0;cursor:pointer;text-align:center;box-shadow:0 4px 10px #0005}
 .trade-card input{position:absolute;left:6px;top:6px;z-index:3;accent-color:#111}
@@ -298,24 +273,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .trade-target .swatch{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px #0009}
 .debt-actions{display:grid;gap:8px;margin-top:10px}
 .debt-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#202632;border:1px solid #333b4a;border-radius:12px;padding:9px}
-.money-float.global{position:fixed;z-index:120;right:auto;top:auto;font-size:15px}
-
 .side{grid-column:3;grid-row:1;align-self:center;display:flex;flex-direction:column;gap:12px}
 .panel{background:rgba(23,27,34,.94);border:1px solid #303846;border-radius:18px;padding:14px;box-shadow:0 14px 45px #0006}
 .panel h2{margin:0 0 10px;font-size:16px}
 .players-list{display:grid;gap:8px}
-.cardp{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:9px;border-radius:14px;background:#202632;border:1px solid #333b4a}
-.cardp.active{outline:2px solid var(--gold)}
-.cardp .token{width:24px;height:24px;min-width:24px;min-height:24px;max-width:24px;max-height:24px;border-radius:50%}
 .money{font-weight:950;color:var(--gold);position:relative;min-width:72px;text-align:right;transition:opacity .35s ease}
-.money.updating{opacity:.45}
-.money-float{position:absolute;right:0;top:-24px;font-size:inherit;font-weight:inherit;animation:moneyFloat 1.2s ease forwards;pointer-events:none;text-shadow:0 2px 6px #000;white-space:nowrap}
-.money-float.pos{color:#75e68a}.money-float.neg{color:#ff6f6f}
-@keyframes moneyFloat{0%{opacity:0;transform:translateY(8px)}18%{opacity:1}74%{opacity:1;transform:translateY(-7px)}100%{opacity:0;transform:translateY(-18px)}}
 .chart-line{fill:none;stroke-width:4}
 .chart-dot{r:2.8}
-.yield-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px;border-radius:11px;background:#202632;border:1px solid #333b4a}
-.yield-row b{font-size:13px}
+.yield-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:#202632;border:1px solid #333b4a;border-radius:12px;padding:9px}
+.yield-row b{font-weight:950;color:var(--text)}
+.yield-row span{font-size:12px;color:var(--muted)}
 
 .owned-under-board{grid-column:2;grid-row:2;width:100%;max-width:1000px;margin:0 auto;background:rgba(23,27,34,.78);border:1px solid #303846;border-radius:18px;padding:14px;align-self:start}
 .owned-header{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:10px}
@@ -327,7 +294,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .owned-mini-card .mini-body{padding:8px 7px}
 .owned-mini-card .mini-name{font-size:11px;font-weight:1000;line-height:1.05;min-height:35px;display:flex;align-items:center;justify-content:center}
 .owned-mini-card .mini-yield{font-size:11px;color:#2e2a22;margin:5px 0;font-weight:800}
-.owned-mini-card button{font-size:11px;padding:6px 7px;margin:2px}
 
 .tile.mortgaged{filter:grayscale(.78) brightness(.82);opacity:.82}
 .tile.mortgaged::after{
@@ -340,15 +306,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
   text-align:center;background:var(--notice-card-bg);color:#111;border:3px solid var(--notice-card-border);border-radius:18px;padding:18px;
   box-shadow:0 18px 50px #0009;animation:rewardPop .55s cubic-bezier(.16,.95,.2,1.25);
 }
-.parking-reward .car-big{width:76px;height:76px;margin:0 auto 8px}
-.parking-reward .amount{font-size:38px;font-weight:1000;color:#16763c;text-shadow:0 2px 0 #fff;margin:6px 0}
+.parking-reward .amount{font-size:42px!important;line-height:.95;font-weight:1000;color:var(--notice-card-accent);text-shadow:0 2px 0 #fff;margin:6px 0}
 @keyframes rewardPop{0%{transform:scale(.78) rotate(-3deg);opacity:0}65%{transform:scale(1.06) rotate(1deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 .reward-coin{position:fixed;z-index:200;color:#f0c15c;font-size:24px;font-weight:1000;pointer-events:none;animation:coinBurst 1.15s ease-out forwards}
 @keyframes coinBurst{0%{opacity:0;transform:translate(0,0) scale(.7)}18%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.15)}}
 .travel-token.direct{transition:none}
 
-.yield-row span{font-size:12px;color:#c9ced8}
-.status{font-size:12px;color:var(--muted)}
 .log{height:230px;overflow:auto;background:#0c0f14;border:1px solid #2d3442;border-radius:14px;padding:10px;font-size:13px;line-height:1.35}
 .log div{padding:5px 0;border-bottom:1px dashed #2c3440}
 .props{max-height:260px;overflow:auto;display:grid;gap:6px}
@@ -372,17 +335,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .bid-line{display:flex;justify-content:space-between;align-items:center;background:#202632;border:1px solid #333b4a;border-radius:12px;padding:8px 10px}
 .timerbar{height:10px;background:#2a3240;border-radius:999px;overflow:hidden}
 .timerfill{height:100%;width:100%;background:linear-gradient(90deg,#e8bd55,#ff6f6f);transition:none}
-.card-visual{background:#efe4c9;color:#111;border:3px solid #111;border-radius:18px;padding:18px;margin-top:12px;box-shadow:inset 0 0 0 2px #00000012}
-.card-visual .symbol{font-size:54px;text-align:center;color:#111;font-weight:1000;line-height:1}
-.card-visual h4{margin:8px 0 6px;color:#111;font-size:20px;text-align:center}
-.card-visual p{color:#292620;margin:0;text-align:center;font-weight:750}
 @media(max-width:1200px){.app{grid-template-columns:1fr}}
 @media(max-width:860px){.board{transform:scale(.82);transform-origin:top left;margin-bottom:-145px}}
 
 /* Board interaction polish */
 .app{position:relative}
 .board{transition:transform .42s ease,filter .35s ease;transform-origin:var(--focus-x,50%) var(--focus-y,50%)}
-.board.purchase-focus{transform:scale(1.62);filter:drop-shadow(0 24px 38px rgba(15,23,42,.34))}
 .tile.purchase-target{outline:3px solid var(--gold);box-shadow:0 0 0 3px rgba(255,255,255,.72),0 0 26px rgba(255,204,51,.85);z-index:4}
 .tile.buildable{outline:3px solid rgba(255,204,51,.92);box-shadow:inset 0 0 0 2px rgba(255,255,255,.42),0 0 22px rgba(255,204,51,.68);cursor:pointer}
 .tile.buildable .colorbar{filter:saturate(1.22) brightness(1.1)}
@@ -395,7 +353,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .trade-card .mini-bar,.owned-mini-card .mini-bar{height:17px;flex:0 0 17px}
 .trade-card .mini-body,.owned-mini-card .mini-body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:0}
 .trade-card .mini-name,.owned-mini-card .mini-name{min-height:0;flex:1;display:flex;align-items:center;justify-content:center}
-.owned-mini-card button{font-size:10px;padding:5px 6px;margin:1px}
 
 /* Special chance/community theme colors */
 .tile.special:has(.icon-chance),
@@ -457,8 +414,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .corner-player.cp1{right:0;top:0;flex-direction:row-reverse;border-radius:18px 0 0 18px;text-align:right}
 .corner-player.cp2{left:0;bottom:0;border-radius:0 18px 18px 0}
 .corner-player.cp3{right:0;bottom:0;flex-direction:row-reverse;border-radius:18px 0 0 18px;text-align:right}
-.corner-player.dim{opacity:.42;filter:saturate(.72)}
-.corner-player.active{opacity:1;transform:scale(1.2);box-shadow:0 26px 58px #000b,0 0 34px color-mix(in srgb,var(--gold) 64%,transparent);animation:cornerActiveIn .5s cubic-bezier(.16,.9,.2,1)}
+.corner-player.dim{filter:saturate(.72)}
+.corner-player.active{box-shadow:0 26px 58px #000b,0 0 34px color-mix(in srgb,var(--gold) 64%,transparent)}
 .corner-player .corner-token{display:block;box-sizing:border-box;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border-radius:50%;border:3px solid #fff;box-shadow:0 5px 14px #000b}
 .corner-data{display:grid;gap:3px;line-height:1.05}
 .corner-data b{font-size:18px;font-weight:1000;color:#111}
@@ -485,7 +442,6 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .parking-reward.card-face-like{width:260px;min-height:180px;margin:auto;background:var(--notice-card-bg);color:#111;border:3px solid var(--notice-card-border);border-radius:18px;box-shadow:0 18px 45px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;animation:rewardPop .72s cubic-bezier(.16,.95,.2,1.12)}
 .parking-icon-wrap img,.parking-card-icon{width:82px;height:82px;object-fit:contain;display:block;margin:0 auto 8px;filter:var(--special-icon-filter,none)}
 .parking-title{font-size:18px;font-weight:1000;line-height:1.05}
-.parking-reward .amount{color:var(--notice-card-accent)}
 .modal.end-modal{background:rgba(0,0,0,.68);backdrop-filter:brightness(.72) saturate(.85)}
 .modal.end-modal .dialog{background:transparent!important;border:0!important;box-shadow:none!important;max-width:900px;text-align:center;padding:0}
 .modal.end-modal .dialog h3,.modal.end-modal #modalActions{display:none}
@@ -550,147 +506,58 @@ button:disabled{opacity:.45;cursor:not-allowed}
   line-height:1.05!important;
   margin-bottom:14px!important;
 }
-#capitalChart{
-  height:280px!important;
-  margin-top:8px!important;
-}
 .log{height:300px!important}
 .corner-players{
   z-index:95!important;
   transform:none!important;
   will-change:auto!important;
 }
-.corner-player.active{animation:none!important}
-.corner-player.active-enter{animation:cornerActiveIn .52s cubic-bezier(.16,.9,.2,1)}
 @media(max-width:1200px){
   .app{grid-template-columns:170px minmax(0,1fr)!important;grid-template-rows:auto auto auto!important}
   .owned-under-board{grid-column:2!important;grid-row:3!important;max-width:100%!important;margin:18px auto 0!important;max-height:none!important}
 }
 
-/* Surgical left column tightening */
 .board-tools{
   display:flex!important;
   flex-direction:row!important;
   justify-content:center!important;
   align-items:center!important;
-  justify-self:stretch!important;
-  width:100%!important;
-  gap:8px!important;
-  margin-top:24px!important;
+  justify-self:start!important;
+  transform:translateX(-80px)!important;
+  width:calc(100% - 12px)!important;
+  gap:10px!important;
+  margin:90px 12px 0 0!important;
 }
-.tool-btn-text{width:auto!important;min-width:112px!important;padding:0 12px!important}
-.audio-menu>.tool-btn{width:52px!important;min-width:52px!important}
+.tool-btn{height:56px!important;border-radius:15px!important}
+.tool-btn-text{width:auto!important;min-width:136px!important;padding:0 12px!important;font-size:15px!important}
+.audio-menu>.tool-btn{width:58px!important;min-width:58px!important}
 .owned-under-board{
   align-self:start!important;
-  justify-self:stretch!important;
-  width:100%!important;
-  max-width:380px!important;
+  justify-self:start!important;
+  transform:translateX(-80px)!important;
+  width:calc(100% - 12px)!important;
+  max-width:none!important;
   max-height:calc(100vh - 106px)!important;
-  margin:88px 0 0!important;
+  margin:220px 12px 0 0!important;
   padding:6px!important;
 }
 .owned-header{display:none!important}
 .owned-card-grid{
-  grid-template-columns:repeat(auto-fill,minmax(104px,1fr))!important;
-  gap:8px!important;
-}
-.owned-mini-card{border-radius:8px!important}
-.owned-mini-card .mini-bar{height:14px!important;flex-basis:14px!important}
-.owned-mini-card .mini-body{padding:6px 5px!important;gap:3px!important}
-.owned-mini-card .mini-name{font-size:11.5px!important;line-height:1.04!important;padding:0 3px!important}
-.owned-mini-card .mini-yield{font-size:10px!important;margin:3px 0!important}
-.owned-mini-card button{font-size:9px!important;padding:4px 5px!important;margin:1px!important}
-
-/* Surgical: left column spacing and static GUI during zoom */
-.board-tools{
-  justify-self:start!important;
-  width:calc(100% - 46px)!important;
-  margin:24px 46px 0 0!important;
-}
-.owned-under-board{
-  justify-self:start!important;
-  width:calc(100% - 46px)!important;
-  max-width:none!important;
-  margin:150px 46px 0 0!important;
-}
-.owned-card-grid:empty{display:none!important}
-.board.purchase-focus{
-  transform:none!important;
-  filter:drop-shadow(0 24px 38px rgba(15,23,42,.34));
-}
-.tile.focus-target{
-  transform:scale(1.62);
-  z-index:30!important;
-  transition:transform .42s ease,filter .35s ease,box-shadow .35s ease;
-  filter:drop-shadow(0 18px 26px rgba(0,0,0,.35));
-}
-.tile.focus-target .players{transform:scale(.72)}
-
-/* Surgical: stronger left placement and restored board zoom */
-.board-tools{
-  justify-self:start!important;
-  transform:translateX(-80px)!important;
-  width:calc(100% - 12px)!important;
-  margin:90px 12px 0 0!important;
-  gap:10px!important;
-}
-.tool-btn{height:56px!important;border-radius:15px!important}
-.tool-btn-text{min-width:136px!important;font-size:15px!important}
-.audio-menu>.tool-btn{width:58px!important;min-width:58px!important}
-.owned-under-board{
-  justify-self:start!important;
-  transform:translateX(-80px)!important;
-  width:calc(100% - 12px)!important;
-  max-width:none!important;
-  margin:220px 12px 0 0!important;
-}
-.owned-card-grid{
   grid-template-columns:repeat(auto-fill,minmax(94px,1fr))!important;
   gap:7px!important;
 }
-.owned-mini-card .mini-bar{height:13px!important;flex-basis:13px!important}
+.owned-card-grid:empty{display:none!important}
+.owned-mini-card{border-radius:8px!important}
 .owned-mini-card .mini-body{padding:5px 4px!important;gap:2px!important}
-.owned-mini-card .mini-name{font-size:14px!important;line-height:1.03!important;padding:0 2px!important}
-.owned-mini-card .mini-yield{font-size:9px!important;margin:2px 0!important}
-.owned-mini-card button{font-size:8.5px!important;padding:3px 4px!important}
-.board.purchase-focus{
-  transform:scale(1.62)!important;
-  filter:drop-shadow(0 24px 38px rgba(15,23,42,.34))!important;
-}
+.owned-mini-card .mini-name{line-height:1.03!important;padding:0 2px!important}
+.owned-mini-card .mini-yield{margin:2px 0!important}
+.owned-mini-card button{font-size:8.5px!important;padding:3px 4px!important;margin:1px}
 .tile.focus-target{
   transform:none!important;
   filter:none!important;
   z-index:4!important;
 }
 .tile.focus-target .players{transform:none!important}
-
-/* Global board zoom: invisible wrapper, current layout preserved */
-.global-board{
-  transform-origin:var(--focus-x,50%) var(--focus-y,50%)!important;
-  transition:transform .42s ease,filter .35s ease!important;
-}
-.global-board.purchase-focus{
-  transform:scale(1.62)!important;
-  filter:drop-shadow(0 24px 38px rgba(15,23,42,.34))!important;
-}
-.global-board.purchase-focus .board,
-.global-board.purchase-focus .tile.focus-target{
-  transform:none!important;
-  filter:none!important;
-}
-
-/* Surgical zoom perf/scroll guard */
-body.zoom-active{
-  overflow:hidden!important;
-}
-.global-board{
-  will-change:transform;
-  backface-visibility:hidden;
-  transform-style:preserve-3d;
-}
-.global-board.purchase-focus{
-  filter:none!important;
-}
 
 #tile0 .big-icon{
   transform:translate(-50%,-50%) rotate(-45deg) translateY(var(--icon-forward))!important;
@@ -712,10 +579,6 @@ body.zoom-active{
 .owned-mini-card{
   cursor:pointer;
   transition:opacity .35s ease,transform .35s ease,box-shadow .35s ease!important;
-}
-.owned-mini-card .mini-bar{
-  height:18px!important;
-  flex:0 0 18px!important;
 }
 .owned-mini-card.owned-new{
   animation:ownedCardIn .62s cubic-bezier(.16,.95,.2,1.08) both;
@@ -813,17 +676,6 @@ body.zoom-active{
   margin:0!important;
   background:transparent!important;
 }
-.parking-copy{
-  display:grid;
-  place-items:center;
-  text-align:center;
-  gap:7px;
-}
-.parking-reward .amount{
-  font-size:42px!important;
-  line-height:.95;
-}
-
 /* Surgical card proportions, centered tokens and larger board controls */
 .tool-btn,
 .audio-menu summary.tool-btn{
@@ -1057,21 +909,6 @@ body.zoom-active{
   padding:18px!important;
   gap:13px!important;
   border-radius:18px!important;
-  transform-origin:left top;
-  opacity:0;
-  transform:translateX(-12px) translateY(-4px) scale(.96);
-  pointer-events:none;
-  transition:opacity .23s ease,transform .23s cubic-bezier(.18,.8,.2,1);
-}
-.audio-menu[open] .audio-panel{
-  opacity:1;
-  transform:translateX(0) translateY(0) scale(1);
-  pointer-events:auto;
-}
-.audio-menu.closing .audio-panel{
-  opacity:0!important;
-  transform:translateX(-12px) translateY(-4px) scale(.96)!important;
-  pointer-events:none!important;
 }
 .audio-panel label{
   grid-template-columns:76px 1fr auto!important;
@@ -1085,14 +922,6 @@ body.zoom-active{
 .settings-action{
   font-size:15px!important;
   padding:13px 14px!important;
-}
-.draw-card-face{
-  background:var(--special-tile-bg)!important;
-  background-size:cover!important;
-  background-position:center!important;
-}
-.draw-card-face.card-back{
-  color:var(--notice-card-border,#111)!important;
 }
 .modal.end-modal{
   display:flex!important;
@@ -1152,44 +981,25 @@ body.zoom-active{
   border:0!important;
   border-radius:0!important;
   box-shadow:none!important;
+  height:320px!important;
+  min-width:430px!important;
+  margin-top:8px!important;
 }
 
 .die.dice-face-blur .pip{
-  opacity:.42!important;
   filter:blur(1.6px);
-  transform:scale(.86);
-  transition:opacity .12s ease,filter .12s ease;
 }
 .die.dice-face-blur{
   filter:drop-shadow(0 18px 24px rgba(0,0,0,.72)) blur(.15px);
-}
-.draw-card-face.card-front{
-  background:var(--special-tile-bg)!important;
-  background-size:cover!important;
-  background-position:center!important;
 }
 .draw-card-face.card-back{
   background:var(--notice-card-bg)!important;
   color:#111!important;
 }
-.token.active-token,
-.travel-token.active-token{
-  box-shadow:0 2px 9px #000e,0 0 0 8px rgba(255,255,255,.58),0 0 42px var(--gold),0 0 74px color-mix(in srgb,var(--gold) 48%,transparent)!important;
-}
-
 /* Follow-up polish: log names, soft token glow, capital/trade/auction/dice */
 .log-player-name{
   text-shadow:none!important;
   filter:none!important;
-}
-.token.active-token,
-.travel-token.active-token{
-  box-shadow:0 2px 9px #000e,0 0 30px 16px color-mix(in srgb,var(--gold) 64%,transparent),0 0 82px 34px color-mix(in srgb,var(--gold) 34%,transparent)!important;
-}
-
-#capitalChart{
-  height:320px!important;
-  min-width:430px!important;
 }
 .tile-pop{
   text-align:center!important;
@@ -1221,22 +1031,6 @@ body.zoom-active{
   text-align:center!important;
 }
 
-/* Turn capital, setup fade, flip and panel polish */
-.setup-overlay{
-  opacity:1;
-  visibility:visible;
-  transition:opacity .42s ease,visibility .42s ease!important;
-}
-.setup-overlay.hidden{
-  display:grid!important;
-  opacity:0!important;
-  visibility:hidden!important;
-  pointer-events:none!important;
-}
-body:not(.in-setup):not(.transition-to-game) .app{
-  animation:gameFadeIn .72s ease both!important;
-}
-body.in-setup .app{transition:filter .42s ease,opacity .42s ease;opacity:.35}
 @keyframes gameFadeIn{
   from{opacity:0}
   to{opacity:1}
@@ -1327,10 +1121,12 @@ body.in-setup .app{transition:filter .42s ease,opacity .42s ease;opacity:.35}
 /* Small polish pass: owned cards, chart growth, dice flow and setup fades */
 :root{--setup-bg-current:radial-gradient(circle at 30% 0%,var(--page-bg-glow) 0,var(--page-bg) 45%,#050608 100%)}
 .setup-overlay{
+  opacity:1;
+  visibility:visible;
   background:var(--setup-bg-current)!important;
-  transition:opacity .62s ease,visibility .62s ease,background .58s ease!important;
+  transition:opacity .72s ease,visibility .72s ease,background .72s ease!important;
 }
-body.leaving-game .setup-overlay{transition-duration:.72s!important}
+body.leaving-game .setup-overlay{transition-duration:.92s!important}
 body,.app{transition:background-color .58s ease!important}
 .owned-mini-card .mini-yield{font-size:10.5px!important;line-height:1.05!important}
 .owned-detail-face-card .mini-yield{font-size:clamp(13px,4.2cqw,19px)!important;line-height:1.16!important}
@@ -1361,14 +1157,10 @@ body,.app{transition:background-color .58s ease!important}
 :root{
   transition:--page-bg .72s ease,--page-bg-glow .72s ease;
 }
-.setup-overlay{
-  transition:opacity .72s ease,visibility .72s ease,background .72s ease!important;
-}
-body.leaving-game .setup-overlay{
-  transition-duration:.92s!important;
-}
 body.in-setup .app{
   transition:filter .92s ease,opacity .92s ease!important;
+  opacity:0!important;
+  visibility:hidden!important;
 }
 
 /* Dice face layers and two-step setup/game transitions */
@@ -1399,60 +1191,14 @@ body.in-setup .app{
 .app{
   transition:opacity .48s ease,filter .48s ease!important;
 }
-body.transition-to-game .setup-card,
-body.transition-to-setup .setup-card{
-  opacity:0!important;
-  transform:scale(.985)!important;
-  filter:blur(5px)!important;
-  pointer-events:none!important;
-}
-body.transition-to-game .app,
-body.transition-to-setup .app{
-  opacity:0!important;
-  filter:blur(4px)!important;
-  pointer-events:none!important;
-}
-body.transition-to-game .setup-overlay,
-body.transition-to-setup .setup-overlay{
-  opacity:1!important;
-  visibility:visible!important;
-}
-
-/* Reduced dice face churn and stricter background-only transition gap */
-body.in-setup .app{
-  opacity:0!important;
-}
-body.transition-to-game .setup-overlay,
-body.transition-to-setup .setup-overlay{
-  opacity:1!important;
-  visibility:visible!important;
-}
-body.transition-to-game .setup-card,
-body.transition-to-setup .setup-card{
-  opacity:0!important;
-  transform:scale(.975)!important;
-  filter:blur(7px)!important;
-  pointer-events:none!important;
-}
-body.transition-to-game .app,
-body.transition-to-setup .app{
-  opacity:0!important;
-  filter:blur(7px)!important;
-  pointer-events:none!important;
-}
-
-/* Restore smooth purchase zoom and harden screen/card fades */
-.app.global-board,
-.global-board{
-  transition:transform .58s cubic-bezier(.2,.78,.18,1),opacity .48s ease,filter .48s ease!important;
-}
 .tile-pop.card-only.hiding{
   display:block!important;
   animation:cardOut .36s ease forwards!important;
 }
-body.in-setup .app{
-  opacity:0!important;
-  visibility:hidden!important;
+body.transition-to-game .setup-overlay,
+body.transition-to-setup .setup-overlay{
+  opacity:1!important;
+  visibility:visible!important;
 }
 body:not(.in-setup) .setup-card,
 body:not(.in-setup) .setup-overlay.hidden{
@@ -1657,20 +1403,6 @@ body:not(.in-setup):not(.transition-to-game) .app{
 .ai-trade-toast.hiding{
   opacity:0;
   transform:translate(-50%,-52%) scale(.98);
-}
-.ai-trade-title{
-  font-size:24px;
-  font-weight:1000;
-  margin-bottom:4px;
-}
-.ai-trade-names{
-  font-size:16px;
-  font-weight:900;
-  margin-bottom:10px;
-}
-.ai-trade-body{
-  font-size:15px;
-  line-height:1.35;
 }
 .modal.auction-modal #humanBidControls{
   justify-content:center!important;
@@ -1941,19 +1673,213 @@ button.danger{
   font-weight:1000;
   text-shadow:0 0 18px color-mix(in srgb,var(--notice-card-accent) 45%,transparent);
 }
-.trade-viz-shell.exchange-animate .trade-viz-side.from .trade-viz-item{
-  animation:tradeSwapRight .72s cubic-bezier(.2,.78,.2,1) both;
+:root{--button-on-accent:#fff}
+.setup-card{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.setup-card h2{color:var(--gold)!important;text-shadow:0 8px 28px #0008}
+.setup-theme-preview{display:none!important}
+.setup-grid{align-items:start!important}
+.setup-fold{display:block;border:1px solid color-mix(in srgb,var(--gold) 34%,transparent);border-radius:18px;background:color-mix(in srgb,var(--panel) 36%,transparent);overflow:hidden}
+.setup-players-fold{margin-top:16px}
+.setup-players-fold .setup-names{margin-top:0!important}
+.setup-name-row label{display:flex!important;align-items:center;justify-content:center;gap:8px}
+.setup-name-row label::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--setup-player-color,#fff);border:2px solid #fff;box-shadow:0 4px 12px #0009}
+.modal #modalActions button:not(.danger),.modal #modalActions button.primary,.modal #modalActions button.good,.pop-actions button,.turn-actions-card .actions button,.settings-action,.tool-btn.primary,.setup-actions .primary,.detail-actions button{color:var(--button-on-accent)!important}
+.trade-money{min-height:52px!important;font-size:21px!important;line-height:1.1!important;padding:13px 16px!important;text-align:center!important}
+.focus-money-badge{white-space:nowrap!important}
+.tile.left .focus-money-badge{left:calc(100% + 12px)!important;top:50%!important;transform:translate(0,-50%) scale(.94)!important}
+.tile.left .focus-money-badge.show{transform:translate(0,-50%) scale(1)!important}
+.tile.right .focus-money-badge{left:auto!important;right:calc(100% + 12px)!important;top:50%!important;transform:translate(0,-50%) scale(.94)!important}
+.tile.right .focus-money-badge.show{transform:translate(0,-50%) scale(1)!important}
+.tile.top .focus-money-badge{top:calc(100% + 12px)!important;transform:translate(-50%,0) scale(.94)!important}
+.tile.top .focus-money-badge.show{transform:translate(-50%,0) scale(1)!important}
+.go-reward-toast{position:fixed;z-index:98020;transform:translate(-50%,-50%) scale(.92);opacity:0;pointer-events:none;min-width:128px;padding:11px 16px;border-radius:999px;background:color-mix(in srgb,var(--notice-card-bg) 88%,transparent);color:var(--notice-card-accent);border:2px solid var(--notice-card-border);box-shadow:0 18px 55px #000a;text-align:center;font-family:var(--ui-font);transition:opacity .28s ease,transform .34s cubic-bezier(.18,.9,.2,1)}
+.go-reward-toast.show{opacity:1;transform:translate(-50%,-62%) scale(1)}
+.go-reward-toast.hide{opacity:0;transform:translate(-50%,-78%) scale(.96)}
+.go-reward-toast span,.go-reward-toast small{display:block;font-size:10px;text-transform:uppercase;font-weight:1000;opacity:.82}
+.go-reward-toast b{display:block;font-size:24px;line-height:1}
+.trade-viz-shell{background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;padding:8px!important}
+.trade-viz-side{min-height:236px!important;background:color-mix(in srgb,var(--notice-card-bg) 18%,transparent)!important}
+.trade-viz-card{width:134px!important;min-height:172px!important;grid-template-rows:24px 1fr auto!important}
+.trade-viz-card b{font-size:15px!important}
+.trade-viz-card small{font-size:16px!important}
+.trade-viz-money{min-width:134px!important;font-size:30px!important}
+.trade-viz-arrow{font-size:74px!important;font-weight:1000!important;transform:scaleX(1.28);text-shadow:0 0 24px color-mix(in srgb,var(--notice-card-accent) 72%,transparent)}
+.owned-detail-back-card{display:flex!important;flex-direction:column!important}
+.owned-detail-rows{display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:0!important}
+.detail-actions{margin-top:auto!important;padding-top:12px!important;transform:translateY(-8px)}
+.detail-actions button{background:var(--notice-card-accent)!important;color:var(--button-on-accent)!important}
+
+/* polish-2 */
+.modal #modalActions button:not(.danger),
+.modal #modalActions button.primary,
+.modal #modalActions button.good,
+.pop-actions button,
+.turn-actions-card .actions button,
+.settings-action,
+.tool-btn.primary,
+.setup-actions .primary,
+.detail-actions button{
+  color:var(--notice-card-bg)!important;
 }
+.modal.trade-modal .trade-grid{
+  align-items:stretch!important;
+}
+.modal.trade-modal .trade-col{
+  display:grid!important;
+  grid-template-rows:auto minmax(286px,1fr) auto!important;
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.modal.trade-modal .trade-card-list{
+  min-height:286px!important;
+  align-content:start!important;
+}
+.modal.trade-modal .trade-money{
+  align-self:end!important;
+}
+.setup-fold,
+.setup-card,
+.setup-grid,
+.setup-players-fold{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.setup-fold-content label{
+  display:none!important;
+}
+.setup-fold-content{
+  padding-top:0!important;
+}
+.trade-viz-shell,
+.trade-viz-board,
+.trade-viz-side,
+.trade-viz-stack{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+.trade-viz-side{
+  padding:4px!important;
+}
+.trade-viz-board{
+  grid-template-columns:minmax(245px,1fr) 112px minmax(245px,1fr)!important;
+  gap:22px!important;
+  align-items:center!important;
+}
+.trade-viz-stack{
+  min-height:206px!important;
+  align-content:center!important;
+}
+.trade-viz-arrow{
+  font-size:86px!important;
+  line-height:1!important;
+  -webkit-text-stroke:2px currentColor;
+  transform:none!important;
+}
+.trade-viz-card{
+  width:142px!important;
+  min-height:182px!important;
+}
+.trade-viz-money{
+  min-width:142px!important;
+}
+.trade-viz-shell.exchange-animate .trade-viz-side.from .trade-viz-item,
 .trade-viz-shell.exchange-animate .trade-viz-side.to .trade-viz-item{
-  animation:tradeSwapLeft .72s cubic-bezier(.2,.78,.2,1) both;
+  animation:tradeSwapItemExact .76s cubic-bezier(.16,.84,.2,1) both!important;
 }
-@keyframes tradeSwapRight{
-  0%{transform:translateX(0) scale(1);opacity:1}
-  48%{transform:translateX(58%) scale(1.06);opacity:.88}
-  100%{transform:translateX(0) scale(1);opacity:1}
+@keyframes tradeSwapItemExact{
+  0%{transform:translate(0,0) scale(1);opacity:1}
+  72%{transform:translate(var(--swap-x,0),var(--swap-y,0)) scale(1.045);opacity:1}
+  100%{transform:translate(var(--swap-x,0),var(--swap-y,0)) scale(1);opacity:1}
 }
-@keyframes tradeSwapLeft{
-  0%{transform:translateX(0) scale(1);opacity:1}
-  48%{transform:translateX(-58%) scale(1.06);opacity:.88}
-  100%{transform:translateX(0) scale(1);opacity:1}
+
+/* Final tuning: setup headings, smooth menus, instant money and lighter zoom */
+.setup-fold-title{
+  margin:0;
+  padding:15px 18px;
+  color:var(--gold);
+  font-size:18px;
+  font-weight:1000;
+  line-height:1.1;
+  text-align:center;
+}
+.setup-fold-content,
+.setup-fold .setup-names{
+  overflow:hidden;
+  animation:setupFoldDown .34s cubic-bezier(.2,.78,.2,1) both!important;
+  padding:0 18px 18px!important;
+}
+@keyframes setupFoldDown{
+  from{opacity:0;transform:translateY(-8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.setup-field select,
+.setup-field input{
+  transition:box-shadow .22s ease,transform .22s ease,background-color .22s ease!important;
+}
+.setup-field select:focus,
+.setup-field input:focus{
+  transform:translateY(2px);
+  box-shadow:0 14px 34px #0008,0 0 0 2px color-mix(in srgb,var(--gold) 52%,transparent)!important;
+  outline:0;
+}
+.audio-panel{
+  left:0!important;
+  top:calc(100% + 10px)!important;
+  opacity:0;
+  transform:translateY(-10px) scale(.98);
+  transform-origin:top left;
+  pointer-events:none;
+  transition:opacity .22s ease,transform .28s cubic-bezier(.18,.82,.22,1)!important;
+}
+.audio-menu[open] .audio-panel{
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+}
+.audio-menu.closing .audio-panel{
+  opacity:0!important;
+  transform:translateY(-10px) scale(.98)!important;
+}
+.money,
+.money.updating{
+  opacity:1!important;
+  transform:none!important;
+  filter:none!important;
+  transition:none!important;
+}
+body.zoom-active{
+  overflow:hidden!important;
+}
+.app.global-board,
+.global-board{
+  transform-origin:var(--focus-x,50%) var(--focus-y,50%)!important;
+  transition:transform .46s cubic-bezier(.2,.78,.18,1)!important;
+  will-change:transform!important;
+  backface-visibility:hidden;
+  transform-style:preserve-3d;
+  filter:none!important;
+}
+.global-board.purchase-focus{
+  transform:scale(1.62)!important;
+}
+.global-board.purchase-focus .board,
+.global-board.purchase-focus .tile.focus-target{
+  transform:none!important;
+  filter:none!important;
+}
+.global-board.purchase-focus,
+body.zoom-active .global-board,
+body.zoom-active .board,
+body.zoom-active .tile.focus-target,
+body.zoom-active .travel-token{
+  filter:none!important;
+}
+body.zoom-active .board{
+  transition:transform .46s cubic-bezier(.2,.78,.18,1)!important;
+}
+.detail-actions{
+  transform:translateY(4px)!important;
 }

@@ -2,7 +2,7 @@ const DICE_SOUND = "src/common/assets/audio/dice.mp3";
 const CASH_SOUND = "src/common/assets/audio/cash.mp3";
 const JAIL_SOUND = "src/common/assets/audio/jail.mp3";
 const VICTORY_SOUND = "src/common/assets/audio/victory.wav";
-const DEFEAT_SOUND = "src/common/assets/audio/defeat.wav";
+const DEFEAT_SOUND = "src/common/assets/audio/defeat.mp3";
 const BUTTON_SOUND = "src/common/assets/audio/button.wav";
 const FLIP_SOUND_MP3 = "src/common/assets/audio/flip.mp3";
 const FLIP_SOUND_WAV = "src/common/assets/audio/flip.wav";
@@ -90,6 +90,7 @@ let focusAnimId=0;
 let cornerRenderedCurrent=null;
 let matchStartedAt=0, matchStatsSaved=false;
 let setupTransitionTimers=[];
+let humanTurnAutoTimer=null, humanTurnAutoKey='', lastHumanInteractionAt=0, autoJailDecision=null;
 
 
 
@@ -157,6 +158,7 @@ function updateSetupNames(){
   document.querySelectorAll('.setup-name-row').forEach(row=>{
     const idx=Number(row.dataset.player);
     row.style.display=idx<n?'grid':'none';
+    row.style.setProperty('--setup-player-color', PLAYER_COLORS[idx] || '#fff');
   });
 }
 function previewSetupTheme(){
@@ -165,6 +167,7 @@ function previewSetupTheme(){
   const t=BOARD_THEMES[key]||BOARD_THEMES.toledo;
   const box=document.getElementById('setupThemePreview');
   if(box) box.innerHTML=`<b>${t.title}</b><span>${t.preview||t.subtitle}</span>`;
+  updateSetupNames();
 }
 function stopBackgroundMusic(){
   if(bgAudio){
@@ -198,7 +201,8 @@ function resetTransientUI(){
     setTimeout(()=>{ if(!modalEl.classList.contains('show')) modalEl.classList.remove('new-game-modal'); },360);
     modalEl.onclick=null;
   }
-  document.querySelectorAll('.travel-token,.reward-coin,.money-float.global').forEach(el=>el.remove());
+  clearHumanTurnAutoTimer();
+  document.querySelectorAll('.travel-token,.reward-coin,.money-float.global,.go-reward-toast').forEach(el=>el.remove());
   document.querySelectorAll('.purchase-target,.focus-target').forEach(el=>el.classList.remove('purchase-target','focus-target'));
   document.getElementById('diceBox')?.classList.remove('throwing','ready');
   document.querySelectorAll('.die').forEach(d=>d.classList.remove('rolling','rolling-a','rolling-b','dice-face-blur','dice-settling','result-pop'));
@@ -221,9 +225,14 @@ function showSetup(){
   previewSetupTheme();
   afterSetupTransition(wasInGame?1260:0,()=>document.body.classList.remove('transition-to-setup','leaving-game'));
 }
+function requestStartFullscreen(){
+  if(document.fullscreenElement) return;
+  document.documentElement.requestFullscreen?.().catch(()=>{});
+}
 function startConfiguredGame(){
   if(document.body.classList.contains('transition-to-game')) return;
 
+  requestStartFullscreen();
   clearSetupTransitionTimers();
 
   const overlay = document.getElementById('setupOverlay');
@@ -276,6 +285,7 @@ function applyBoardTheme(key, preview=false){
   PLAYER_COLORS=[...(theme.playerColors||PLAYER_COLORS)];
   PLAYER_COLORS.forEach((c,i)=>document.documentElement.style.setProperty('--p'+i,c));
   document.documentElement.style.setProperty('--reject-color', boardRejectColor(PLAYER_COLORS));
+  document.documentElement.style.setProperty('--button-on-accent', theme.buttonTextOnAccent||theme.cardBg||'#fff');
   document.documentElement.style.setProperty('--notice-card-bg', theme.cardBg||'#efe4c9');
   document.documentElement.style.setProperty('--notice-card-border', theme.cardBorder||'#111');
   document.documentElement.style.setProperty('--notice-card-accent', theme.cardAccent||'#111');
@@ -688,6 +698,7 @@ function render(){
   renderYieldStats();
   renderCapitalChart();
   renderOwnedCardsBoard();
+  scheduleHumanTurnAutoRoll();
 }
 
 function ensureDieFaces(el){
@@ -744,37 +755,11 @@ function renderCornerPlayers(){
 function scheduleMoneyAnim(i){}
 function beginMoneyAnim(i,delta){
   if(!players[i] || !delta) return;
-  if(moneyShown[i] === undefined) moneyShown[i]=players[i].money-delta;
-  moneyFlash[i]=(moneyFlash[i]||0)+delta;
-  const id=(moneyAnimId[i]||0)+1;
-  moneyAnimId[i]=id;
-
-  const el=document.getElementById('money-'+i);
+  moneyAnimId[i]=(moneyAnimId[i]||0)+1;
   if(moneyFloatEls[i]){ moneyFloatEls[i].remove(); moneyFloatEls[i]=null; }
-  if(el){
-    const r=el.getBoundingClientRect();
-    const f=document.createElement('span');
-    f.className='money-float global '+(moneyFlash[i]>0?'pos':'neg');
-    f.textContent=(moneyFlash[i]>0?'+':'−')+Math.abs(moneyFlash[i])+'€';
-    f.style.left=(r.right-72)+'px';
-    f.style.top=(r.top-24)+'px';
-    document.body.appendChild(f);
-    moneyFloatEls[i]=f;
-  }
-
-  setTimeout(()=>{
-    if(moneyAnimId[i]!==id) return;
-    if(moneyFloatEls[i]){ moneyFloatEls[i].remove(); moneyFloatEls[i]=null; }
-    moneyShown[i]=players[i].money;
-    moneyFading[i]=true;
-    render();
-    setTimeout(()=>{
-      if(moneyAnimId[i]!==id) return;
-      moneyFading[i]=false;
-      moneyFlash[i]=0;
-      render();
-    },350);
-  },950);
+  moneyShown[i]=players[i].money;
+  moneyFading[i]=false;
+  moneyFlash[i]=0;
 }
 
 function changeMoney(idx, delta){
@@ -1098,13 +1083,48 @@ function canRollNow(){
   }
   return p && p.human && (!rolled || extraRollAvailable) && !busy && !auctionActive && !debtLock && !gameOver;
 }
-
+function clearHumanTurnAutoTimer(){
+  if(humanTurnAutoTimer) clearTimeout(humanTurnAutoTimer);
+  humanTurnAutoTimer=null;
+  humanTurnAutoKey='';
+}
+function noteHumanInteraction(){
+  lastHumanInteractionAt=Date.now();
+  scheduleHumanTurnAutoRoll(true);
+}
+function scheduleHumanTurnAutoRoll(reset=false){
+  if(!canRollNow()){
+    clearHumanTurnAutoTimer();
+    return;
+  }
+  const key=`${current}:${startingRollActive?'start':'game'}:${rolled}:${extraRollAvailable}`;
+  if(reset || key!==humanTurnAutoKey){
+    clearHumanTurnAutoTimer();
+    humanTurnAutoKey=key;
+    lastHumanInteractionAt=Date.now();
+  } else if(humanTurnAutoTimer) {
+    return;
+  }
+  const wait=Math.max(900,60000-(Date.now()-lastHumanInteractionAt));
+  humanTurnAutoTimer=setTimeout(()=>{
+    humanTurnAutoTimer=null;
+    if(canRollNow()){
+      if(players[current]?.human && players[current]?.jail>0) autoJailDecision='try';
+      rollDice();
+    }
+  },wait);
+}
 
 function getJailDecision(idx){
   const p=players[idx];
   if(!p.human){
     if(p.jailAttempts>=2 || p.money>650) return Promise.resolve('pay');
     return Promise.resolve('try');
+  }
+  if(autoJailDecision){
+    const choice=autoJailDecision;
+    autoJailDecision=null;
+    return Promise.resolve(choice);
   }
   return new Promise(resolve=>{
     const m=document.getElementById('modal'), mt=document.getElementById('modalTitle'), tx=document.getElementById('modalText'), ac=document.getElementById('modalActions');
@@ -1136,7 +1156,7 @@ async function rollDice(force=false){
   if(p.jail>0){
     jailAction=await getJailDecision(current);
     if(jailAction==='pay'){
-      pay(current,50,null); parkingPot+=50;
+      parkingPot+=pay(current,50,null);
       p.jail=0; p.jailAttempts=0;
       log(`${p.name} paga 50€ y sale de la cárcel.`);
       if(!ensureSolvent(current)) return;
@@ -1161,7 +1181,7 @@ async function rollDice(force=false){
     } else {
       p.jailAttempts=(p.jailAttempts||0)+1;
       if(p.jailAttempts>=3){
-        pay(current,50,null); parkingPot+=50;
+        parkingPot+=pay(current,50,null);
         p.jail=0; p.jailAttempts=0;
         log(`${p.name} falla el tercer intento, paga 50€ y sale moviendo la tirada.`);
         if(ensureSolvent(current)) await movePlayer(current,lastRollTotal);
@@ -1407,11 +1427,29 @@ function isWorstNetWorth(idx){
   const worth=playerNetWorth(idx);
   return players.every((q,i)=>!q.alive || i===idx || worth<=playerNetWorth(i));
 }
+function showPassingGoReward(idx,amount,bonus=false){
+  const anchor=document.getElementById('tile0')?.getBoundingClientRect();
+  const toast=document.createElement('div');
+  toast.className='go-reward-toast';
+  toast.innerHTML=`<span>Salida</span><b>+${amount}€</b>${bonus?'<small>Bono por ir último</small>':''}`;
+  if(anchor){
+    toast.style.left=(anchor.left+anchor.width/2)+'px';
+    toast.style.top=(anchor.top+anchor.height/2)+'px';
+  }
+  document.body.appendChild(toast);
+  requestAnimationFrame(()=>toast.classList.add('show'));
+  setTimeout(()=>{
+    toast.classList.remove('show');
+    toast.classList.add('hide');
+    setTimeout(()=>toast.remove(),360);
+  },1550);
+}
 function rewardPassingGo(idx){
   const p=players[idx];
   const bonus=isWorstNetWorth(idx)?150:0;
   const amount=200+bonus;
   changeMoney(idx,amount);
+  if(p.human) showPassingGoReward(idx,amount,!!bonus);
   log(bonus ? `${p.name} pasa por Salida, va último en patrimonio y cobra ${amount}€.` : `${p.name} pasa por Salida y cobra 200€.`);
 }
 function taxRateForTile(tileIdx){
@@ -1443,7 +1481,6 @@ function parkingIconHTML(){
   return src ? `<img class="parking-card-icon" src="${src}" alt="Parking"${onerror}>` : carSvg();
 }
 async function showParkingReward(amount,isHuman){
-  if(amount>0){ burstCoins(); playSlotSound(); }
   return new Promise(resolve=>{
     const pop=document.getElementById('tilePop');
     const col=document.getElementById('popColor');
@@ -1456,11 +1493,23 @@ async function showParkingReward(amount,isHuman){
     acts.innerHTML='';
     pop.classList.remove('hiding','notice-only');
     pop.classList.add('card-only','show');
-    let done=false;
-    const close=()=>{ if(done) return; done=true; pop.classList.add('hiding'); setTimeout(()=>{pop.classList.remove('show','hiding','card-only'); pop.onclick=null; resolve();},310); };
-    setTimeout(()=>{ playFlipSound(); document.getElementById('parkingRewardFlip')?.classList.add('flipped'); },1150);
-    setTimeout(()=>{ pop.onclick=close; document.getElementById('parkingRewardFlip')?.addEventListener('click', close); },1700);
-    if(!isHuman) setTimeout(close,2650);
+    let done=false, flipped=false;
+    const close=()=>{ if(done || !flipped) return; done=true; pop.classList.add('hiding'); setTimeout(()=>{pop.classList.remove('show','hiding','card-only'); pop.onclick=null; resolve();},310); };
+    const flip=()=>{
+      if(done || flipped) return;
+      flipped=true;
+      pop.onclick=null;
+      playFlipSound();
+      document.getElementById('parkingRewardFlip')?.classList.add('flipped');
+      if(amount>0){ burstCoins(); playSlotSound(); }
+      if(isHuman) setTimeout(()=>{ pop.onclick=close; document.getElementById('parkingRewardFlip')?.addEventListener('click', close, {once:true}); },460);
+    };
+    if(isHuman){
+      setTimeout(()=>{ pop.onclick=flip; document.getElementById('parkingRewardFlip')?.addEventListener('click', flip, {once:true}); },140);
+    } else {
+      setTimeout(flip,920);
+      setTimeout(close,2380);
+    }
   });
 }
 
@@ -1479,7 +1528,7 @@ async function resolveTile(idx){
   if(t.type==='tax'){
     const rate=taxRateForTile(p.pos);
     const tax=taxAmountFor(idx,p.pos);
-    pay(idx,tax,null); parkingPot+=tax; log(`${p.name} paga el ${Math.round(rate*100)}% de su capital liquido: ${tax}€ al parking gratuito.`);
+    const paid=pay(idx,tax,null); parkingPot+=paid; log(`${p.name} paga el ${Math.round(rate*100)}% de su capital liquido: ${paid}€ al parking gratuito.`);
   } else if(t.type==='free'){
     const pot=parkingPot;
     await showParkingReward(pot,p.human);
@@ -1499,8 +1548,8 @@ async function resolveTile(idx){
     } else if(t.owner!==idx){
       const rent=calcRent(p.pos,lastRollTotal);
       log(`${p.name} paga ${rent}€ a ${players[t.owner].name} por ${t.name}.`);
-      pay(idx,rent,t.owner);
-      recordIncome(p.pos,t.owner,rent);
+      const paid=pay(idx,rent,t.owner);
+      recordIncome(p.pos,t.owner,paid);
     }
   }
   checkBankruptcies();
@@ -1795,36 +1844,36 @@ const chanceCards = [
   {title:'Ve a la cárcel', text:'Sin pasar por Salida.', effect:async i=>{await sendToJail(i)}},
   {title:'Avanza a Plaza del Ayuntamiento', text:'Si pasas por Salida, cobra 200€.', effect:async i=>{await moveToPosition(i,39,true); await resolveTile(i);}},
   {title:'Avanza a Puerta Nueva de Bisagra', text:'Si pasas por Salida, cobra 200€.', effect:async i=>{await moveToPosition(i,14,true); await resolveTile(i);}},
-  {title:'Avanza al transporte más cercano', text:'Mueve al siguiente transporte. Si tiene dueño, paga el doble.', effect:async i=>{let n=nearestOfType(players[i].pos,'station'); await moveToPosition(i,n.pos,true); let t=tiles[n.pos]; if(t.owner!==null&&t.owner!==i&&!t.mortgaged){let r=calcRent(n.pos,lastRollTotal)*2;pay(i,r,t.owner);recordIncome(n.pos,t.owner,r);} }},
-  {title:'Avanza al servicio más cercano', text:'Mueve al siguiente servicio. Si tiene dueño, paga 10× la tirada.', effect:async i=>{let n=nearestOfType(players[i].pos,'utility'); await moveToPosition(i,n.pos,true); let t=tiles[n.pos]; if(t.owner!==null&&t.owner!==i&&!t.mortgaged){let r=lastRollTotal*10;pay(i,r,t.owner);recordIncome(n.pos,t.owner,r);} }},
+  {title:'Avanza al transporte más cercano', text:'Mueve al siguiente transporte. Si tiene dueño, paga el doble.', effect:async i=>{let n=nearestOfType(players[i].pos,'station'); await moveToPosition(i,n.pos,true); let t=tiles[n.pos]; if(t.owner!==null&&t.owner!==i&&!t.mortgaged){let r=calcRent(n.pos,lastRollTotal)*2;let paid=pay(i,r,t.owner);recordIncome(n.pos,t.owner,paid);} }},
+  {title:'Avanza al servicio más cercano', text:'Mueve al siguiente servicio. Si tiene dueño, paga 10× la tirada.', effect:async i=>{let n=nearestOfType(players[i].pos,'utility'); await moveToPosition(i,n.pos,true); let t=tiles[n.pos]; if(t.owner!==null&&t.owner!==i&&!t.mortgaged){let r=lastRollTotal*10;let paid=pay(i,r,t.owner);recordIncome(n.pos,t.owner,paid);} }},
   {title:'Avanza tres casillas', text:'Muévete tres espacios en sentido horario.', effect:async i=>{await movePlayer(i,3);}},
-  {title:'Reparación de fachadas', text:'Paga 25€ por casa y 100€ por hotel.', effect:async i=>{let n=ownedBuildings(i);let amt=n.h*25+n.hot*100;pay(i,amt,null);parkingPot+=amt;}},
-  {title:'Multa de tráfico', text:'Pagas 50€.', effect:async i=>{pay(i,50,null);parkingPot+=50;}},
+  {title:'Reparación de fachadas', text:'Paga 25€ por casa y 100€ por hotel.', effect:async i=>{let n=ownedBuildings(i);let amt=n.h*25+n.hot*100;parkingPot+=pay(i,amt,null);}},
+  {title:'Multa de tráfico', text:'Pagas 50€.', effect:async i=>{parkingPot+=pay(i,50,null);}},
   {title:'Dividendos inesperados', text:'Cobras 50€.', effect:async i=>{changeMoney(i,50);}},
   {title:'Venta inesperada', text:'Cobras 100€.', effect:async i=>{changeMoney(i,100);}},
   {title:'Avanza tres casillas', text:'Muévete tres espacios.', effect:async i=>{await movePlayer(i,3);}},
   {title:'Cobro de alquileres atrasados', text:'Cada jugador te paga 50€.', effect:async i=>{players.forEach((p,j)=>{if(j!==i&&p.alive)pay(j,50,i)})}},
-  {title:'Pago de gestoría', text:'Pagas 15€.', effect:async i=>{pay(i,15,null);parkingPot+=15}},
-  {title:'Inspección urbana', text:'Paga 40€ por cada construcción.', effect:async i=>{let n=ownedBuildings(i);let amt=(n.h+n.hot)*40;pay(i,amt,null);parkingPot+=amt;}},
+  {title:'Pago de gestoría', text:'Pagas 15€.', effect:async i=>{parkingPot+=pay(i,15,null)}},
+  {title:'Inspección urbana', text:'Paga 40€ por cada construcción.', effect:async i=>{let n=ownedBuildings(i);let amt=(n.h+n.hot)*40;parkingPot+=pay(i,amt,null);}},
   {title:'Atajo por el casco', text:'Avanza a Calle Comercio / Ancha.', effect:async i=>{await moveToPosition(i,32,true); await resolveTile(i);}}
 ];
 
 const communityCards = [
   {title:'Error bancario a tu favor', text:'Cobras 200€.', effect:async i=>{changeMoney(i,200);}},
-  {title:'Factura médica', text:'Pagas 100€.', effect:async i=>{pay(i,100,null);parkingPot+=100;}},
+  {title:'Factura médica', text:'Pagas 100€.', effect:async i=>{parkingPot+=pay(i,100,null);}},
   {title:'Devolución de impuestos', text:'Cobras 50€.', effect:async i=>{changeMoney(i,50);}},
   {title:'Seguro vencido', text:'Cobras 100€.', effect:async i=>{changeMoney(i,100);}},
-  {title:'Gastos escolares', text:'Pagas 50€.', effect:async i=>{pay(i,50,null);parkingPot+=50;}},
+  {title:'Gastos escolares', text:'Pagas 50€.', effect:async i=>{parkingPot+=pay(i,50,null);}},
   {title:'Cumpleaños', text:'Cada jugador te da 10€.', effect:async i=>{players.forEach((p,j)=>{if(j!==i&&p.alive)pay(j,10,i)})}},
   {title:'Ve a la cárcel', text:'Sin pasar por Salida.', effect:async i=>{await sendToJail(i)}},
   {title:'Segundo premio local', text:'Cobras 25€.', effect:async i=>{changeMoney(i,25);}},
   {title:'Honorarios profesionales', text:'Cobras 25€.', effect:async i=>{changeMoney(i,25);}},
-  {title:'Obras de comunidad', text:'Paga 40€ por casa y 115€ por hotel.', effect:async i=>{let n=ownedBuildings(i);let amt=n.h*40+n.hot*115;pay(i,amt,null);parkingPot+=amt;}},
+  {title:'Obras de comunidad', text:'Paga 40€ por casa y 115€ por hotel.', effect:async i=>{let n=ownedBuildings(i);let amt=n.h*40+n.hot*115;parkingPot+=pay(i,amt,null);}},
   {title:'Herencia familiar', text:'Cobras 100€.', effect:async i=>{changeMoney(i,100);}},
   {title:'Donación municipal', text:'Cobras 20€.', effect:async i=>{changeMoney(i,20);}},
   {title:'Paga a todos', text:'Da 25€ a cada jugador.', effect:async i=>{players.forEach((p,j)=>{if(j!==i&&p.alive)pay(i,25,j)})}},
   {title:'Recuperas una fianza', text:'Cobras 75€.', effect:async i=>{changeMoney(i,75);}},
-  {title:'Multa administrativa', text:'Pagas 25€.', effect:async i=>{pay(i,25,null);parkingPot+=25;}},
+  {title:'Multa administrativa', text:'Pagas 25€.', effect:async i=>{parkingPot+=pay(i,25,null);}},
   {title:'Avanza a Zocodover', text:'Cobra 200€.', effect:async i=>{await moveToPosition(i,0,true);}}
 ];
 
@@ -1877,11 +1926,22 @@ function showCardModal(deckName,symbol,title,text,isHuman){
     acts.innerHTML='';
     pop.classList.remove('hiding','notice-only');
     pop.classList.add('card-only','show');
-    let done=false;
-    const close=()=>{ if(done) return; done=true; pop.classList.add('hiding'); setTimeout(()=>{pop.classList.remove('show','hiding','card-only'); pop.onclick=null; resolve();},310); };
-    setTimeout(()=>{ playFlipSound(); document.getElementById('drawCardFlip')?.classList.add('flipped'); },1150);
-    setTimeout(()=>{ pop.onclick=close; document.getElementById('drawCardFlip')?.addEventListener('click', close); },1700);
-    if(!isHuman) setTimeout(close,2650);
+    let done=false, flipped=false;
+    const close=()=>{ if(done || !flipped) return; done=true; pop.classList.add('hiding'); setTimeout(()=>{pop.classList.remove('show','hiding','card-only'); pop.onclick=null; resolve();},310); };
+    const flip=()=>{
+      if(done || flipped) return;
+      flipped=true;
+      pop.onclick=null;
+      playFlipSound();
+      document.getElementById('drawCardFlip')?.classList.add('flipped');
+      if(isHuman) setTimeout(()=>{ pop.onclick=close; document.getElementById('drawCardFlip')?.addEventListener('click', close, {once:true}); },460);
+    };
+    if(isHuman){
+      setTimeout(()=>{ pop.onclick=flip; document.getElementById('drawCardFlip')?.addEventListener('click', flip, {once:true}); },140);
+    } else {
+      setTimeout(flip,920);
+      setTimeout(close,2380);
+    }
   });
 }
 
@@ -1902,14 +1962,40 @@ async function sendToJail(idx){
   log(`${players[idx].name} va a la cárcel.`);
   render();
 }
-function pay(from,amount,to){
+function liquidateForPayment(idx,targetAmount){
+  let guard=0;
+  while(players[idx]?.alive && players[idx].money<targetAmount && guard++<80){
+    const sellable=tiles.map((t,i)=>({t,i})).filter(o=>canSellBuilding(idx,o.i)).sort((a,b)=>(b.t.house||0)-(a.t.house||0))[0];
+    if(sellable){ sellBuilding(idx,sellable.i); continue; }
+    const mortgageable=tiles.map((t,i)=>({t,i,val:mortgageValue(t)})).filter(o=>canMortgageTile(idx,o.i)).sort((a,b)=>b.val-a.val)[0];
+    if(mortgageable){ mortgageTile(idx,mortgageable.i); continue; }
+    break;
+  }
+}
+function settleDebt(from,amount,to){
   amount=Math.max(0,amount||0);
-  const liquid=Math.max(0,players[from]?.money||0);
+  if(!players[from]?.alive || !amount) return 0;
   lastDebtCreditor[from]=to;
   lastDebtAmount[from]=amount;
+  if(!players[from].human){
+    liquidateForPayment(from,amount);
+    const paid=Math.min(amount,Math.max(0,players[from].money||0));
+    lastDebtLiquid[from]=to!==null?paid:0;
+    if(paid>0){
+      changeMoney(from,-paid);
+      if(to!==null) changeMoney(to,paid);
+    }
+    if(paid<amount) declareBankruptcy(from);
+    return paid;
+  }
+  const liquid=Math.max(0,players[from]?.money||0);
   lastDebtLiquid[from]=to!==null?Math.min(amount,liquid):0;
   changeMoney(from,-amount);
   if(to!==null)changeMoney(to,amount);
+  return amount;
+}
+function pay(from,amount,to){
+  return settleDebt(from,amount,to);
 }
 
 
@@ -2027,7 +2113,7 @@ function showEndGame(winnerIdx, mode='normal'){
 function declareBankruptcy(idx){
   const p=players[idx];
   const creditor=lastDebtCreditor[idx];
-  const overpaid=creditor!==null&&players[creditor]?Math.max(0,(lastDebtAmount[idx]||0)-(lastDebtLiquid[idx]||0)):0;
+  const overpaid=creditor!==null&&players[creditor]?Math.max(0,-(p.money||0)):0;
   if(overpaid)changeMoney(creditor,-overpaid);
   const freed=[];
   p.alive=false;
@@ -2305,6 +2391,39 @@ function tradeVisualHTML(offer,title){
 function animateTradeVisual(root=document){
   const shell=root.querySelector?.('.trade-viz-shell') || document.querySelector('.trade-viz-shell');
   if(!shell) return;
+  const from=shell.querySelector('.trade-viz-side.from .trade-viz-stack');
+  const to=shell.querySelector('.trade-viz-side.to .trade-viz-stack');
+  if(from && to){
+    const fromItems=[...from.querySelectorAll('.trade-viz-item')];
+    const toItems=[...to.querySelectorAll('.trade-viz-item')];
+    const setSwapToPoint=(item,x,y)=>{
+      const r=item.getBoundingClientRect();
+      const dx=x-(r.left+r.width/2);
+      const dy=y-(r.top+r.height/2);
+      item.style.setProperty('--swap-x', dx+'px');
+      item.style.setProperty('--swap-y', dy+'px');
+    };
+    const stackSlots=(stack,count)=>{
+      const r=stack.getBoundingClientRect();
+      if(count<=0) return [];
+      const cols=Math.min(count,2);
+      const rows=Math.ceil(count/cols);
+      const xGap=Math.min(162,Math.max(92,r.width/Math.max(1,cols)));
+      const yGap=190;
+      return Array.from({length:count},(_,i)=>{
+        const row=Math.floor(i/cols);
+        const col=i%cols;
+        const usedCols=(row===rows-1 && count%cols) ? count%cols : cols;
+        const x=r.left+r.width/2+(col-(usedCols-1)/2)*xGap;
+        const y=r.top+r.height/2+(row-(rows-1)/2)*yGap;
+        return {x,y};
+      });
+    };
+    const fromTargets=stackSlots(to,fromItems.length);
+    const toTargets=stackSlots(from,toItems.length);
+    fromItems.forEach((item,i)=>setSwapToPoint(item,fromTargets[i]?.x||0,fromTargets[i]?.y||0));
+    toItems.forEach((item,i)=>setSwapToPoint(item,toTargets[i]?.x||0,toTargets[i]?.y||0));
+  }
   shell.classList.remove('exchange-animate');
   void shell.offsetWidth;
   shell.classList.add('exchange-animate');
@@ -2317,13 +2436,13 @@ function showAITradeSummary(offer,label='Intercambio IA'){
   document.body.appendChild(box);
   requestAnimationFrame(()=>{
     box.classList.add('show');
-    setTimeout(()=>animateTradeVisual(box),260);
+    setTimeout(()=>animateTradeVisual(box),1050);
   });
   setTimeout(()=>{
     box.classList.remove('show');
     box.classList.add('hiding');
     setTimeout(()=>box.remove(),520);
-  },6500);
+  },3900);
 }
 function validateOfferOwnership(offer){
   if(offer.giveMoney>players[offer.from].money) return `${players[offer.from].name} no tiene tanto dinero.`;
@@ -2657,7 +2776,7 @@ function showIncomingOffer(offer){
     ac.innerHTML='';
     const accept=document.createElement('button'); accept.className='good'; accept.textContent='Aceptar'; accept.onclick=()=>{
       animateTradeVisual(m);
-      setTimeout(()=>{executeOffer(offer);log(`<b>Aceptas oferta:</b> trato con ${players[offer.from].name}.`);closeModal();render();resolve(true);},620);
+      setTimeout(()=>{executeOffer(offer);log(`<b>Aceptas oferta:</b> trato con ${players[offer.from].name}.`);closeModal();render();resolve(true);},980);
     };
     const counter=document.createElement('button'); counter.className='primary'; counter.textContent='Mandar contraoferta'; counter.onclick=()=>{closeModal();tradeConversation={resolve,from:offer.to,to:offer.from};openTradeModal(offer.from,true);};
     const reject=document.createElement('button'); reject.className='danger'; reject.textContent='Rechazar'; reject.onclick=()=>{blockTrade(offer.to,offer.from);rejectedOfferMemory.add(offerSignature(offer));log(`${players[offer.to].name} rechaza la oferta de ${players[offer.from].name}.`);closeModal();render();resolve(false);};
@@ -2773,6 +2892,8 @@ function handleButtonSfxClick(e){
   playButtonSound();
 }
 document.addEventListener('click',handleButtonSfxClick,true);
+document.addEventListener('pointerdown',noteHumanInteraction,true);
+document.addEventListener('keydown',noteHumanInteraction,true);
 
 function closeAudioMenuSmooth(menu=document.querySelector('.audio-menu[open]')){
   if(!menu || menu.classList.contains('closing')) return;
