@@ -72,7 +72,7 @@ body.theme-fallout .tile.special .icon-community img{
 
 /* Fallout card text color */
 body.theme-fallout{
-  --fallout-card-ink:var(--notice-card-accent,#9cff57);
+  --fallout-card-ink:var(--card-text,#9cff57);
 }
 
 body.theme-fallout .tile-pop,

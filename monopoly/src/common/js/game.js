@@ -8,15 +8,9 @@ const FLIP_SOUND_MP3 = "src/common/assets/audio/flip.mp3";
 const FLIP_SOUND_WAV = "src/common/assets/audio/flip.wav";
 const SLOT_SOUND_MP3 = "src/common/assets/audio/slot.mp3";
 const SLOT_SOUND_WAV = "src/common/assets/audio/slot.wav";
-const BG_MUSIC = "src/boards/toledo/assets/music/background.mp3";
-const PORTAL_MUSIC = "src/boards/portal/assets/music/background.mp3";
 const COLORS = {
   brown:'#7a4a2b', lightblue:'#8ed7f8', pink:'#d9529f', orange:'#f39b32',
   red:'#d44949', yellow:'#f5dd55', green:'#31a866', darkblue:'#2864b8'
-};
-const COLOR_NAMES = {
-  brown:'Marrón', lightblue:'Celeste', pink:'Rosa', orange:'Naranja',
-  red:'Rojo', yellow:'Amarillo', green:'Verde', darkblue:'Azul oscuro'
 };
 let PLAYER_COLORS = ['#8b1e24','#c49a3a','#2f6f4e','#4f6f8f'];
 const ICONS = {"chance":"src/common/assets/icons/chance.png","community":"src/common/assets/icons/community.png","free":"src/common/assets/icons/free.png","parking":"src/common/assets/icons/free.png","jail":"src/common/assets/icons/jail.png","go":"src/common/assets/icons/go.png","start":"src/common/assets/icons/go.png","gotojail":"src/common/assets/icons/police.png","police":"src/common/assets/icons/police.png"};
@@ -80,17 +74,17 @@ let gameStarted=false;
 
 
 let players=[], current=0, rolled=false, extraRollAvailable=false, gameOver=false, parkingPot=0, lastRollTotal=0, lastD1=3, lastD2=4;
-let moneyShown=[], moneyAnimating=[], moneyFlash=[], moneyFading=[], moneyAnimId=[], moneyFloatEls=[];
+let moneyShown=[], moneyFading=[], moneyDeltaFloat=[], moneyDeltaTimer=[], moneyAnimToken=[];
 let rentIncome=[], turnCounter=0, capitalHistory=[], capitalChartDisplayRows=[], capitalChartTargetKey='', capitalChartAnimFrame=0;
-let tradeBlocked=[], tradeRejections={}, rejectedOfferMemory=new Set(), tradeConversation=null, selectedTradeFrom=0, selectedTradeTarget=null, debtLock=false, lastDebtCreditor={}, lastDebtAmount={}, lastDebtLiquid={};
+let tradeBlocked=[], rejectedOfferMemory=new Set(), tradeConversation=null, selectedTradeFrom=0, selectedTradeTarget=null, debtLock=false, lastDebtCreditor={};
 let newlyOwnedTile=null;
 let busy=false, auctionActive=false, pendingTile=null;
 let startingRollActive=false, startingRolls=[], startingRollContenders=[];
-let focusAnimId=0;
 let cornerRenderedCurrent=null;
 let matchStartedAt=0, matchStatsSaved=false;
 let setupTransitionTimers=[];
 let humanTurnAutoTimer=null, humanTurnAutoKey='', lastHumanInteractionAt=0, autoJailDecision=null;
+let resolvingCardRollTotal=0;
 
 
 
@@ -164,9 +158,6 @@ function updateSetupNames(){
 function previewSetupTheme(){
   const key=getSetupThemeKey();
   applyBoardTheme(key, true);
-  const t=BOARD_THEMES[key]||BOARD_THEMES.toledo;
-  const box=document.getElementById('setupThemePreview');
-  if(box) box.innerHTML=`<b>${t.title}</b><span>${t.preview||t.subtitle}</span>`;
   updateSetupNames();
 }
 function stopBackgroundMusic(){
@@ -202,7 +193,10 @@ function resetTransientUI(){
     modalEl.onclick=null;
   }
   clearHumanTurnAutoTimer();
-  document.querySelectorAll('.travel-token,.reward-coin,.money-float.global,.go-reward-toast').forEach(el=>el.remove());
+  moneyDeltaTimer.forEach(id=>{ if(id) clearTimeout(id); });
+  moneyDeltaTimer=[];
+  moneyDeltaFloat=[];
+  document.querySelectorAll('.travel-token,.reward-coin,.go-reward-toast,.money-delta-float').forEach(el=>el.remove());
   document.querySelectorAll('.purchase-target,.focus-target').forEach(el=>el.classList.remove('purchase-target','focus-target'));
   document.getElementById('diceBox')?.classList.remove('throwing','ready');
   document.querySelectorAll('.die').forEach(d=>d.classList.remove('rolling','rolling-a','rolling-b','dice-face-blur','dice-settling','result-pop'));
@@ -256,9 +250,6 @@ function startConfiguredGame(){
   });
 }
 
-function getSelectedBoardThemeKey(){
-  return gameStarted ? activeBoardTheme : getSetupThemeKey();
-}
 function getBoardTheme(){
   return BOARD_THEMES[activeBoardTheme] || BOARD_THEMES.toledo;
 }
@@ -267,47 +258,45 @@ function parseThemeTileNames(theme){
   if(text)return text.split(/\r?\n/).map(line=>line.replace(/^\s*\d+\s*[.)-]?\s*/,'').trim()).filter(Boolean);
   return theme.tileNames || [];
 }
-function getPlayerNameInput(i, fallback){
-  const v=document.getElementById('p'+i+'Name')?.value?.trim();
-  return v || fallback;
-}
 function applyBoardTheme(key, preview=false){
   if(gameStarted && !preview && key!==activeBoardTheme) return;
   activeBoardTheme=key || 'toledo';
-  const boardSelect=document.getElementById('boardTheme');
-  if(boardSelect) boardSelect.value=activeBoardTheme;
   const setupSelect=document.getElementById('setupBoardTheme');
   if(setupSelect) setupSelect.value=activeBoardTheme;
   const theme=getBoardTheme();
   probeButtonSound(activeBoardTheme);
   const names=parseThemeTileNames(theme);
+  const accentColor=theme.accentColor||null;
+  const cardAccent=theme.cardAccent||accentColor||'#111';
+  const cardBorder=theme.cardBorder||accentColor||'#111';
+  const cardTextColor=theme.cardTextColor||theme.cardInk||accentColor||'#111';
+  const selectionAccent=theme.selectionAccent||accentColor||theme.cardAccent||'#f0c15c';
   tiles.forEach((t,i)=>{ if(names[i]) t.name=names[i]; });
   PLAYER_COLORS=[...(theme.playerColors||PLAYER_COLORS)];
   PLAYER_COLORS.forEach((c,i)=>document.documentElement.style.setProperty('--p'+i,c));
   document.documentElement.style.setProperty('--reject-color', boardRejectColor(PLAYER_COLORS));
   document.documentElement.style.setProperty('--button-on-accent', theme.buttonTextOnAccent||theme.cardBg||'#fff');
   document.documentElement.style.setProperty('--notice-card-bg', theme.cardBg||'#efe4c9');
-  document.documentElement.style.setProperty('--notice-card-border', theme.cardBorder||'#111');
-  document.documentElement.style.setProperty('--notice-card-accent', theme.cardAccent||'#111');
+  document.documentElement.style.setProperty('--notice-card-border', cardBorder);
+  document.documentElement.style.setProperty('--notice-card-accent', cardAccent);
+  document.documentElement.style.setProperty('--card-text', cardTextColor);
+  document.documentElement.style.setProperty('--selection-accent', selectionAccent);
   document.documentElement.style.setProperty('--special-tile-bg', theme.specialTileBg||'var(--tile-corner)');
   document.documentElement.style.setProperty('--special-icon-filter', theme.specialIconFilter||'none');
   document.documentElement.style.setProperty('--dice-bg', theme.diceBg||'#fffdf6');
   document.documentElement.style.setProperty('--dice-pip', theme.dicePip||'#111');
   document.documentElement.style.setProperty('--dice-radius', theme.diceRadius||'18px');
   document.documentElement.style.setProperty('--dice-ready-radius', theme.diceReadyRadius||theme.diceRadius||'25px');
-  document.documentElement.style.setProperty('--active-token-glow', theme.activeTokenGlow||'#ffd86f');
+  document.documentElement.style.setProperty('--active-token-glow', theme.activeTokenGlow||accentColor||'#ffd86f');
   document.documentElement.style.setProperty('--page-bg', theme.pageBg||'#10131a');
   document.documentElement.style.setProperty('--page-bg-glow', theme.pageBgGlow||'#263143');
   document.body.classList.remove('theme-toledo','theme-portal','theme-fallout');
   document.body.classList.add(theme.bodyClass || 'theme-toledo');
   document.documentElement.style.setProperty('--end-win-color', theme.winColor||theme.cardBg||'#f0c15c');
-  document.documentElement.style.setProperty('--end-lose-color', theme.loseColor||theme.cardAccent||'#902432');
-  const headerTitle=document.querySelector('header h1');
-  if(headerTitle) headerTitle.textContent=theme.title;
-  const subtitle=document.querySelector('.subtitle');
-  if(subtitle) subtitle.textContent=theme.subtitle;
+  document.documentElement.style.setProperty('--end-lose-color', theme.loseColor||cardAccent||'#902432');
   const logo=document.querySelector('.logo');
   if(logo) logo.innerHTML=theme.logo;
+  if(setupSelect) syncFancySelect(setupSelect);
   const center=document.querySelector('.center-map');
   if(center) center.style.backgroundImage=`url("${resolveAssetUrl(theme.image || "")}")`;
   if(bgAudio && bgAudio.src!==resolveAssetUrl(theme.music || '')){
@@ -317,11 +306,6 @@ function applyBoardTheme(key, preview=false){
   buildBoard();
   if(players?.length) render();
 }
-function previewBoardTheme(){
-  if(gameStarted) return;
-  applyBoardTheme(getSelectedBoardThemeKey(), true);
-}
-
 async function popDiceResult(){
   const dice=[document.getElementById('die1'),document.getElementById('die2')].filter(Boolean);
   dice.forEach(d=>d.classList.remove('result-pop'));
@@ -329,13 +313,6 @@ async function popDiceResult(){
   dice.forEach(d=>{ void d.offsetWidth; d.classList.add('result-pop'); });
   await sleep(320);
   dice.forEach(d=>d.classList.remove('result-pop'));
-}
-async function showDiceResult(d1,d2){
-  lastD1=d1; lastD2=d2;
-  renderDie(document.getElementById('die1'),d1);
-  renderDie(document.getElementById('die2'),d2);
-  await popDiceResult();
-  await sleep(1000);
 }
 function setDiceThrowing(on){
   const box=document.getElementById('diceBox');
@@ -490,7 +467,7 @@ function newGame(){
   }));
   tiles.forEach(t=>{t.owner=null;t.houses=0;t.mortgaged=false});
   matchStartedAt=Date.now(); matchStatsSaved=false;
-  current=0; rolled=false; extraRollAvailable=false; gameOver=false; parkingPot=0; lastRollTotal=0; lastD1=3; lastD2=4; turnCounter=0; capitalHistory=[players.map(p=>p.money)]; capitalChartDisplayRows=[]; capitalChartTargetKey=''; if(capitalChartAnimFrame) cancelAnimationFrame(capitalChartAnimFrame); capitalChartAnimFrame=0; rentIncome=tiles.map(()=>0); tradeBlocked=[]; tradeRejections={}; rejectedOfferMemory=new Set(); tradeConversation=null; newlyOwnedTile=null; moneyShown=players.map(p=>p.money); moneyAnimating=players.map(()=>false); moneyFlash=players.map(()=>0); moneyFading=players.map(()=>false); moneyAnimId=players.map(()=>0); moneyFloatEls=players.map(()=>null); debtLock=false; busy=false; auctionActive=false; pendingTile=null; hideTurnActions();clearPurchaseFocus();
+  current=0; rolled=false; extraRollAvailable=false; gameOver=false; parkingPot=0; lastRollTotal=0; lastD1=3; lastD2=4; turnCounter=0; capitalHistory=[players.map(p=>p.money)]; capitalChartDisplayRows=[]; capitalChartTargetKey=''; if(capitalChartAnimFrame) cancelAnimationFrame(capitalChartAnimFrame); capitalChartAnimFrame=0; rentIncome=tiles.map(()=>0); tradeBlocked=[]; rejectedOfferMemory=new Set(); tradeConversation=null; newlyOwnedTile=null; moneyShown=players.map(p=>p.money); moneyFading=players.map(()=>false); moneyDeltaFloat=players.map(()=>0); moneyDeltaTimer=players.map(()=>0); moneyAnimToken=players.map(()=>0); debtLock=false; busy=false; auctionActive=false; pendingTile=null; hideTurnActions();clearPurchaseFocus();
   document.getElementById('log').innerHTML='';
   buildBoard();
   log('Partida iniciada. Todas las IA usan nivel: <b>'+difficultyName(diff)+'</b>.');
@@ -604,14 +581,9 @@ function specialIcon(type){
   if(type==='free')return iconImg('free','Parking');
   if(type==='jail')return iconImg('jail','Carcel');
   if(type==='gotojail')return iconImg('gotojail','Policia');
-  if(type==='go')return iconImg('go','Salida') || `<div class="big-icon icon-go">${goSvg()}</div>`;
+  if(type==='go')return iconImg('go','Salida');
   return '';
 }
-function chestSvg(){return `<svg viewBox="0 0 100 100"><path d="M18 43h64v38H18z"/><path d="M28 43c1-18 13-28 22-28s21 10 22 28"/><path d="M18 55h64"/><path d="M50 43v38"/><path d="M43 59h14v12H43z"/></svg>`}
-function carSvg(){return `<svg viewBox="0 0 100 100"><path d="M18 56h64l-8-19H31z"/><path d="M28 56v13h44V56"/><circle cx="32" cy="73" r="8"/><circle cx="68" cy="73" r="8"/><path d="M38 37h24"/></svg>`}
-function goSvg(){return `<svg viewBox="0 0 100 100"><path d="M18 52h54"/><path d="M52 28l24 24-24 24"/><path d="M22 75h54"/></svg>`}
-function jailSvg(){return `<svg viewBox="0 0 100 100"><rect x="20" y="18" width="60" height="64" rx="6"/><path d="M35 18v64M50 18v64M65 18v64M20 40h60"/></svg>`}
-function policeSvg(){return `<svg viewBox="0 0 100 100"><path d="M50 14l28 11v22c0 19-11 32-28 41-17-9-28-22-28-41V25z"/><path d="M38 48h24M50 36v24"/></svg>`}
 function tilePrice(t){
   if(t.price) return t.price+'€';
   if(t.type==='tax') return t.amount>=200 ? '-30%' : '-15%';
@@ -686,16 +658,7 @@ function render(){
       }
     });
   });
-  const p=players[current] || players[0];
-  document.getElementById('turnInfo').innerHTML = `<b>${p.name}</b> · ${p.money}€ · ${p.jail?`en cárcel (${p.jail})`:'libre'}<br>${rolled?'Ya ha tirado.':'Pendiente de tirar.'}`;
-  document.getElementById('rollBtn').disabled=!canRollNow();
-  document.getElementById('endBtn').disabled=!rolled || extraRollAvailable || !p.human || busy || auctionActive || debtLock || gameOver;
-  document.getElementById('buyBtn').disabled=!canBuyCurrent() || !p.human || busy || auctionActive || debtLock;
-  document.getElementById('auctionBtn').disabled=!canAuctionCurrent() || !p.human || busy || auctionActive || debtLock;
   renderCornerPlayers();
-  const list=document.getElementById('playersList'); if(list) list.innerHTML='';
-  renderBuildList();
-  renderYieldStats();
   renderCapitalChart();
   renderOwnedCardsBoard();
   scheduleHumanTurnAutoRoll();
@@ -751,71 +714,60 @@ function renderCornerPlayers(){
 }
 
 
-
-function scheduleMoneyAnim(i){}
-function beginMoneyAnim(i,delta){
-  if(!players[i] || !delta) return;
-  moneyAnimId[i]=(moneyAnimId[i]||0)+1;
-  if(moneyFloatEls[i]){ moneyFloatEls[i].remove(); moneyFloatEls[i]=null; }
-  moneyShown[i]=players[i].money;
-  moneyFading[i]=false;
-  moneyFlash[i]=0;
+function spawnMoneyDelta(idx,delta){
+  const moneyEl=document.getElementById(`money-${idx}`);
+  if(!moneyEl || !delta) return;
+  document.querySelectorAll(`.money-delta-float[data-player="${idx}"]`).forEach(el=>el.remove());
+  const r=moneyEl.getBoundingClientRect();
+  const el=document.createElement('span');
+  el.className=`money-delta-float ${delta>0?'pos':'neg'}`;
+  el.dataset.player=String(idx);
+  el.textContent=`${delta>0?'+':'−'}${Math.abs(delta)}€`;
+  el.style.left=(r.left + r.width / 2)+'px';
+  el.style.top=(r.top - 8)+'px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),980);
 }
+
+function queueMoneyDelta(idx,delta){
+  moneyDeltaFloat[idx]=(moneyDeltaFloat[idx]||0)+delta;
+  if(moneyDeltaTimer[idx]) clearTimeout(moneyDeltaTimer[idx]);
+  moneyDeltaTimer[idx]=setTimeout(()=>{
+    const total=moneyDeltaFloat[idx]||0;
+    moneyDeltaFloat[idx]=0;
+    moneyDeltaTimer[idx]=0;
+    spawnMoneyDelta(idx,total);
+  },90);
+}
+
+
 
 function changeMoney(idx, delta){
   if(!players[idx] || !delta) return;
+  const previousShown=moneyShown[idx] ?? players[idx].money;
   players[idx].money += delta;
-  beginMoneyAnim(idx,delta);
+  moneyShown[idx]=previousShown;
+  moneyFading[idx]=true;
+  queueMoneyDelta(idx,delta);
+  const token=(moneyAnimToken[idx]||0)+1;
+  moneyAnimToken[idx]=token;
+  renderCornerPlayers();
+  setTimeout(()=>{
+    if(moneyAnimToken[idx]!==token) return;
+    moneyShown[idx]=players[idx]?.money ?? 0;
+    renderCornerPlayers();
+  },180);
+  setTimeout(()=>{
+    if(moneyAnimToken[idx]!==token) return;
+    moneyFading[idx]=false;
+    renderCornerPlayers();
+  },360);
   if(idx===current) updateFocusMoneyBadge();
   requestAnimationFrame(renderCapitalChart);
 }
 
-function renderBuildList(){
-  const box=document.getElementById('buildList'); box.innerHTML='';
-  const idx=activeHumanIdx();
-  tiles.forEach((t,i)=>{
-    if(t.type==='property' && t.owner===idx){
-      const div=document.createElement('div'); div.className='prop-row';
-      const mort=t.mortgaged;
-      div.innerHTML=`<span style="width:14px;height:14px;border-radius:4px;background:${COLORS[t.color]}"></span>
-        <span>${t.name}<br><span class="small">${COLOR_NAMES[t.color]} · ${mort?'Hipotecada':(t.houses===5?'Hotel':(t.houses||0)+' casas')}</span></span>
-        <span class="badge">${mort?unmortgageCost(t):t.house}€</span>`;
-      const b=document.createElement('button');
-      if(mort){ b.textContent='Deshipotecar'; b.onclick=()=>unmortgageTile(idx,i); b.disabled=players[idx].money<unmortgageCost(t)||busy||auctionActive||debtLock; }
-      else { b.textContent='Construir'; b.onclick=()=>buildOn(i,idx); b.disabled=!canBuild(idx,i)||busy||auctionActive||debtLock; }
-      div.appendChild(b); box.appendChild(div);
-    }
-  });
-}
-
-
 function propertyInvested(t){
-  return (t.price||0) + ((t.houses||0)===5 ? 5*(t.house||0) : (t.houses||0)*(t.house||0));
-}
-function groupIncome(type){
-  return tiles.reduce((s,t,i)=>s+(t.type===type && t.owner===0 ? (rentIncome[i]||0):0),0);
-}
-function groupInvested(type){
-  return tiles.reduce((s,t)=>s+(t.type===type && t.owner===0 ? (t.price||0):0),0);
-}
-function renderYieldStats(){
-  const box=document.getElementById('yieldStats');
-  if(!box || !players.length) return;
-  const rows=[];
-  tiles.forEach((t,i)=>{
-    if(t.owner===0 && t.type==='property'){
-      const inc=rentIncome[i]||0, inv=propertyInvested(t), roi=inv?Math.round(inc/inv*100):0;
-      rows.push(`<div class="yield-row"><div><b>${t.name}${t.mortgaged?' · hipotecada':''}</b><br><span>${inc}€ de alquiler · inversión ${inv}€</span></div><b>${roi}%</b></div>`);
-    }
-  });
-  [['station','Transportes'],['utility','Servicios']].forEach(([type,label])=>{
-    const inv=groupInvested(type), inc=groupIncome(type);
-    if(inv>0){
-      const roi=Math.round(inc/inv*100);
-      rows.push(`<div class="yield-row"><div><b>${label}</b><br><span>${inc}€ de alquiler conjunto · inversión ${inv}€</span></div><b>${roi}%</b></div>`);
-    }
-  });
-  box.innerHTML=rows.length?rows.join(''):'<div class="small">Aún no tienes propiedades.</div>';
+  return t.price||0;
 }
 function cloneCapitalRows(rows){
   return rows.map(row=>row.map(v=>Number(v)||0));
@@ -848,6 +800,24 @@ function interpolateCapitalRows(from,to,t){
   }
   return out;
 }
+function smoothChartPath(points){
+  if(!points.length) return '';
+  if(points.length===1) return `M ${points[0].x} ${points[0].y}`;
+  let d=`M ${points[0].x} ${points[0].y}`;
+  const tension=.18;
+  for(let i=0;i<points.length-1;i++){
+    const p0=points[i-1]||points[i];
+    const p1=points[i];
+    const p2=points[i+1];
+    const p3=points[i+2]||p2;
+    const cp1x=p1.x+(p2.x-p0.x)*tension;
+    const cp1y=p1.y+(p2.y-p0.y)*tension;
+    const cp2x=p2.x-(p3.x-p1.x)*tension;
+    const cp2y=p2.y-(p3.y-p1.y)*tension;
+    d+=` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+  }
+  return d;
+}
 function drawCapitalChartRows(rows,scaleRows=rows){
   const svg=document.getElementById('capitalChart');
   if(!svg || !players.length) return;
@@ -869,8 +839,9 @@ function drawCapitalChartRows(rows,scaleRows=rows){
     out+=`<line x1="${padL-4}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#263040"/><text class="chart-axis-label" x="${padL-8}" y="${yy+4}" fill="#aeb4bf" font-size="13" text-anchor="end">${val}€</text>`;
   }
   players.forEach((p,idx)=>{
-    const pts=safeRows.map((row,k)=>`${x(k)},${y(row[idx]??0)}`).join(' ');
-    if(pts) out+=`<polyline class="chart-line" points="${pts}" stroke="${PLAYER_COLORS[idx]}"/>`;
+    const pts=safeRows.map((row,k)=>({x:x(k),y:y(row[idx]??0)}));
+    const path=smoothChartPath(pts);
+    if(path) out+=`<path class="chart-line" d="${path}" stroke="${PLAYER_COLORS[idx]}"/>`;
     const last=safeRows[safeRows.length-1][idx]??0;
     out+=`<circle class="chart-dot" cx="${x(safeRows.length-1)}" cy="${y(last)}" fill="${PLAYER_COLORS[idx]}"/>`;
     out+=`<text x="${W-padR-2}" y="${14+idx*16}" fill="${PLAYER_COLORS[idx]}" font-size="12" text-anchor="end">${p.name}</text>`;
@@ -924,7 +895,7 @@ function ownedPropertyFrontHTML(t,i,publicView=false){
   const inv=propertyInvested(t);
   const roi=inv?Math.round(inc/inv*100):0;
   const price=t.price||0;
-  const meta=publicView ? `${price}€` : `${owner} · ${price}€${inc?` · ${inc}€`:''}${inv?` · ${roi}%`:''}`;
+  const meta=publicView ? `${price}€` : `${owner} · ${price}€${inv?` · ${roi}%`:''}`;
   return `<div class="owned-mini-card owned-detail-face-card">
     <div class="mini-bar" style="background:${c}"></div>
     <div class="mini-body">
@@ -960,6 +931,11 @@ function ownedDetailMortgageHTML(t){
   const tileIdx=tiles.indexOf(t);
   const ownerIdx=t.owner;
   if(tileIdx<0 || ownerIdx===null || ownerIdx===undefined) return '';
+  if(t.mortgaged){
+    const cost=unmortgageCost(t);
+    const canPay=players[ownerIdx]?.money>=cost;
+    return `<div class="detail-actions"><button ${canPay?'': 'disabled'} onclick="event.stopPropagation();unmortgageTile(${ownerIdx},${tileIdx});closeModal();render()">Deshipotecar (${cost}€)</button></div>`;
+  }
   const hasBuildings=t.type==='property' && tiles.filter(x=>x.color===t.color).some(x=>(x.houses||0)>0);
   if(canMortgageTile(ownerIdx,tileIdx)) return `<div class="detail-actions"><button onclick="event.stopPropagation();mortgageTile(${ownerIdx},${tileIdx});closeModal();render()">Hipotecar</button></div>`;
   if(t.type==='property' && !t.mortgaged && hasBuildings){
@@ -970,7 +946,6 @@ function ownedDetailMortgageHTML(t){
     }
     return `<div class="detail-actions"><button disabled>Vende casas del grupo</button></div>`;
   }
-  if(t.mortgaged && players[ownerIdx]?.money>=unmortgageCost(t)) return `<div class="detail-actions"><button onclick="event.stopPropagation();unmortgageTile(${ownerIdx},${tileIdx});closeModal();render()">Deshipotecar</button></div>`;
   return '';
 }
 function toggleOwnedDetailFlip(){
@@ -1017,7 +992,7 @@ function ownedCardHTML(o, ownerIdx=activeHumanIdx()){
     <div class="mini-bar" style="background:${c}"></div>
     <div class="mini-body">
       <div class="mini-name">${escapeHtml(t.name)}</div>
-      <div class="mini-yield">${t.price||0}€ · ${inc}€ · ${roi}%${t.mortgaged?' · hipotecada':''}</div>
+      <div class="mini-yield">${t.price||0}€ · ${roi}%${t.mortgaged?' · hipotecada':''}</div>
       ${canSellBuilding(ownerIdx,i)?`<button onclick="event.stopPropagation();sellBuilding(${ownerIdx},${i});render()">Vender casa</button>`:''}
     </div>
   </div>`;
@@ -1057,24 +1032,6 @@ function renderOwnedCardsBoard(){
     });
   });
 }
-
-function forceMortgageWithBuildingSales(idx,tileIdx){
-  const t=tiles[tileIdx];
-  if(!isOwnable(t) || t.owner!==idx) return false;
-  if(t.type==='property'){
-    const group=tiles.map((x,i)=>({t:x,i})).filter(o=>o.t.color===t.color && o.t.owner===idx);
-    let guard=0;
-    while(group.some(o=>(o.t.houses||0)>0) && guard++<30){
-      const sellable=group.filter(o=>canSellBuilding(idx,o.i)).sort((a,b)=>(b.t.houses||0)-(a.t.houses||0))[0];
-      if(!sellable) break;
-      sellBuilding(idx,sellable.i);
-    }
-  }
-  mortgageTile(idx,tileIdx);
-  render();
-  return true;
-}
-
 
 function canRollNow(){
   const p=players[current];
@@ -1129,7 +1086,7 @@ function getJailDecision(idx){
   return new Promise(resolve=>{
     const m=document.getElementById('modal'), mt=document.getElementById('modalTitle'), tx=document.getElementById('modalText'), ac=document.getElementById('modalActions');
     mt.textContent='Estás en la cárcel';
-    tx.innerHTML=`<div class="jail-choice-card"><h3>Cárcel</h3><div class="small">Intentos fallidos: <b>${p.jailAttempts||0}/3</b></div></div>`;
+    tx.innerHTML=`<div class="jail-choice-card"><h3>Cárcel</h3><p>Elige si pagas para salir o intentas sacar dobles.</p></div>`;
     ac.innerHTML='';
     m.classList.add('jail-modal');
     const payBtn=document.createElement('button'); payBtn.className='primary'; payBtn.textContent='Pagar 50€ y tirar'; payBtn.onclick=()=>{m.classList.remove('show','jail-modal');resolve('pay');};
@@ -1324,7 +1281,6 @@ function setBoardFocus(tileIdx,markTarget=false){
 }
 function setPurchaseFocus(tileIdx){ setBoardFocus(tileIdx,true); }
 function clearPurchaseFocus(){
-  focusAnimId++;
   const board=document.getElementById('board'), app=document.querySelector('.app'), zoomRoot=document.getElementById('globalBoard')||document.querySelector('.global-board');
   if(board)board.classList.remove('purchase-focus');
   if(app)app.classList.remove('camera-focus','camera-follow');
@@ -1478,7 +1434,7 @@ function parkingIconHTML(){
   const src=iconFor('free')||iconFor('parking')||commonIconFor('free');
   const fallback=commonIconFor('free');
   const onerror=fallback && src!==fallback ? ` onerror="this.onerror=null;this.src='${fallback}'"` : '';
-  return src ? `<img class="parking-card-icon" src="${src}" alt="Parking"${onerror}>` : carSvg();
+  return `<img class="parking-card-icon" src="${src}" alt="Parking"${onerror}>`;
 }
 async function showParkingReward(amount,isHuman){
   return new Promise(resolve=>{
@@ -1559,6 +1515,12 @@ async function resolveTile(idx){
 
 function isOwnable(t){return ['property','station','utility'].includes(t.type)}
 
+function currentRentRoll(){
+  const stored=Number(lastRollTotal)||0;
+  const cardRoll=Number(resolvingCardRollTotal)||0;
+  return stored || cardRoll || 0;
+}
+
 function calcRent(tileIdx,roll){
   const t=tiles[tileIdx], owner=t.owner;
   if(t.mortgaged) return 0;
@@ -1573,7 +1535,8 @@ function calcRent(tileIdx,roll){
   }
   if(t.type==='utility'){
     const n=tiles.filter(x=>x.type==='utility'&&x.owner===owner&&!x.mortgaged).length;
-    return roll*(n===2?10:4);
+    const diceRoll=Number(roll)||currentRentRoll();
+    return diceRoll*(n===2?10:4);
   }
   return 0;
 }
@@ -1761,7 +1724,21 @@ async function auctionTile(tileIdx, interactive=true){
     document.getElementById('bidWinner').textContent=winner===null?'—':players[winner].name;
     document.getElementById('timerfill').style.width=(rem/AUCTION_DURATION*100)+'%';
   };
-  const addHist=(msg)=>{ const d=document.createElement('div'); d.textContent=msg; hist.prepend(d); };
+  const addHist=(msg)=>{
+    const before=[...hist.children].map(el=>[el,el.getBoundingClientRect()]);
+    const d=document.createElement('div');
+    d.className='log-entry';
+    d.textContent=msg;
+    hist.prepend(d);
+    requestAnimationFrame(()=>{
+      d.classList.add('log-entry-visible');
+      before.forEach(([el,first])=>{
+        const last=el.getBoundingClientRect();
+        const dy=first.top-last.top;
+        if(Math.abs(dy)>1) el.animate([{transform:`translateY(${dy}px)`},{transform:'translateY(0)'}],{duration:360,easing:'cubic-bezier(.2,.8,.2,1)'});
+      });
+    });
+  };
   function placeBid(idx,amount){
     amount=Math.floor(Number(amount)||0);
     if(!players[idx]?.alive || players[idx].money<amount || amount<minRaise() || winner===idx) return false;
@@ -1845,7 +1822,7 @@ const chanceCards = [
   {title:'Avanza a Plaza del Ayuntamiento', text:'Si pasas por Salida, cobra 200€.', effect:async i=>{await moveToPosition(i,39,true); await resolveTile(i);}},
   {title:'Avanza a Puerta Nueva de Bisagra', text:'Si pasas por Salida, cobra 200€.', effect:async i=>{await moveToPosition(i,14,true); await resolveTile(i);}},
   {title:'Avanza al transporte más cercano', text:'Mueve al siguiente transporte. Si tiene dueño, paga el doble.', effect:async i=>{let n=nearestOfType(players[i].pos,'station'); await moveToPosition(i,n.pos,true); let t=tiles[n.pos]; if(t.owner!==null&&t.owner!==i&&!t.mortgaged){let r=calcRent(n.pos,lastRollTotal)*2;let paid=pay(i,r,t.owner);recordIncome(n.pos,t.owner,paid);} }},
-  {title:'Avanza al servicio más cercano', text:'Mueve al siguiente servicio. Si tiene dueño, paga 10× la tirada.', effect:async i=>{let n=nearestOfType(players[i].pos,'utility'); await moveToPosition(i,n.pos,true); let t=tiles[n.pos]; if(t.owner!==null&&t.owner!==i&&!t.mortgaged){let r=lastRollTotal*10;let paid=pay(i,r,t.owner);recordIncome(n.pos,t.owner,paid);} }},
+  {title:'Avanza al servicio más cercano', text:'Mueve al siguiente servicio. Si tiene dueño, paga 10× la tirada.', effect:async i=>{let n=nearestOfType(players[i].pos,'utility'); await moveToPosition(i,n.pos,true); let t=tiles[n.pos]; if(t.owner!==null&&t.owner!==i&&!t.mortgaged){let r=currentRentRoll()*10;let paid=pay(i,r,t.owner);recordIncome(n.pos,t.owner,paid);} }},
   {title:'Avanza tres casillas', text:'Muévete tres espacios en sentido horario.', effect:async i=>{await movePlayer(i,3);}},
   {title:'Reparación de fachadas', text:'Paga 25€ por casa y 100€ por hotel.', effect:async i=>{let n=ownedBuildings(i);let amt=n.h*25+n.hot*100;parkingPot+=pay(i,amt,null);}},
   {title:'Multa de tráfico', text:'Pagas 50€.', effect:async i=>{parkingPot+=pay(i,50,null);}},
@@ -1898,10 +1875,16 @@ async function drawCard(idx,kind){
   const card=deck[rand(0,deck.length-1)];
   const display=themedCardText(card);
   const symbol=deckIconHTML(kind);
-  await showCardModal(kind==='chance'?'Suerte':'Caja de Comunidad', symbol, display.title, display.text, players[idx].human);
-  await card.effect(idx);
-  await handleCardLanding(idx);
-  log(`${players[idx].name} · <b>${kind==='chance'?'Suerte':'Caja'}:</b> ${display.title}.`);
+  const previousCardRoll=resolvingCardRollTotal;
+  resolvingCardRollTotal=currentRentRoll();
+  try{
+    await showCardModal(kind==='chance'?'Suerte':'Caja de Comunidad', symbol, display.title, display.text, players[idx].human);
+    await card.effect(idx);
+    await handleCardLanding(idx);
+    log(`${players[idx].name} · <b>${kind==='chance'?'Suerte':'Caja'}:</b> ${display.title}.`);
+  } finally {
+    resolvingCardRollTotal=previousCardRoll;
+  }
 }
 
 function showCardModal(deckName,symbol,title,text,isHuman){
@@ -1976,11 +1959,9 @@ function settleDebt(from,amount,to){
   amount=Math.max(0,amount||0);
   if(!players[from]?.alive || !amount) return 0;
   lastDebtCreditor[from]=to;
-  lastDebtAmount[from]=amount;
   if(!players[from].human){
     liquidateForPayment(from,amount);
     const paid=Math.min(amount,Math.max(0,players[from].money||0));
-    lastDebtLiquid[from]=to!==null?paid:0;
     if(paid>0){
       changeMoney(from,-paid);
       if(to!==null) changeMoney(to,paid);
@@ -1988,8 +1969,6 @@ function settleDebt(from,amount,to){
     if(paid<amount) declareBankruptcy(from);
     return paid;
   }
-  const liquid=Math.max(0,players[from]?.money||0);
-  lastDebtLiquid[from]=to!==null?Math.min(amount,liquid):0;
   changeMoney(from,-amount);
   if(to!==null)changeMoney(to,amount);
   return amount;
@@ -2110,6 +2089,21 @@ function showEndGame(winnerIdx, mode='normal'){
   m.classList.remove('hiding','win','lose','property-detail-modal');
   m.classList.add('show','end-modal',humanWon?'win':'lose');
 }
+function showBankruptcyNotice(idx,freedCount=0){
+  const p=players[idx];
+  if(!p) return;
+  document.querySelector('.bankruptcy-toast')?.remove();
+  const box=document.createElement('div');
+  box.className='bankruptcy-toast';
+  box.innerHTML=`<span>Bancarrota</span><b>${escapeHtml(p.name)}</b><small>${freedCount?`${freedCount} propiedades vuelven al mercado`:'Sin propiedades que liberar'}</small>`;
+  document.body.appendChild(box);
+  requestAnimationFrame(()=>box.classList.add('show'));
+  setTimeout(()=>{
+    box.classList.remove('show');
+    box.classList.add('hiding');
+    setTimeout(()=>box.remove(),360);
+  },2500);
+}
 function declareBankruptcy(idx){
   const p=players[idx];
   const creditor=lastDebtCreditor[idx];
@@ -2127,6 +2121,7 @@ function declareBankruptcy(idx){
     }
   });
   log(`<b>${p.name}</b> cae en bancarrota. ${freed.length?`Sus ${freed.length} propiedades vuelven al mercado.`:'No tenía propiedades que liberar.'}`);
+  showBankruptcyNotice(idx,freed.length);
   debtLock=false;
   closeModal();
   render();
@@ -2290,7 +2285,7 @@ function propTradeValue(forPlayerIdx, tileIdx){
     const ownedByCurrentOwner=same.filter(x=>x.owner===t.owner).length;
     v += (t.houses||0)*(t.house||0)*0.65;
     if(ownedByReceiver===same.length-1) v += 110;
-    if(ownedByCurrentOwner===same.length) v += 75;
+    if(ownedByCurrentOwner===same.length) v += Math.max(180,Math.round((t.price||0)*0.8));
     if(same.length===2) v += 15;
   }
   if(t.type==='station'){
@@ -2310,12 +2305,6 @@ function playerNetWorth(idx){
     const base=(t.price||0)-(t.mortgaged?unmortgageCost(t):0);
     return s+base+((t.houses||0)*(t.house||0));
   },0);
-}
-function colorGroupScore(idx,color){
-  const g=tiles.filter(t=>t.color===color);
-  if(!g.length) return 0;
-  const n=g.filter(t=>t.owner===idx).length;
-  return n/g.length;
 }
 function passivePotential(idx,tileIdx){
   const t=tiles[tileIdx];
@@ -2348,6 +2337,18 @@ function offerValues(offer){
     toSender: tradeValueFor(offer.from, offer.askProps, offer.askMoney)
   };
 }
+function ownerAfterOffer(offer,tileIdx){
+  if(offer.giveProps.includes(tileIdx)) return offer.to;
+  if(offer.askProps.includes(tileIdx)) return offer.from;
+  return tiles[tileIdx]?.owner;
+}
+function completedColorsAfterOffer(offer,idx){
+  const touched=new Set([...offer.giveProps,...offer.askProps].map(id=>tiles[id]).filter(t=>t?.type==='property').map(t=>t.color));
+  return [...touched].filter(color=>{
+    const group=tiles.map((t,i)=>({t,i})).filter(o=>o.t.color===color);
+    return group.length && group.every(o=>ownerAfterOffer(offer,o.i)===idx);
+  });
+}
 function selectedTradeProps(prefix){
   return [...document.querySelectorAll(`input[name="${prefix}"]:checked`)].map(x=>Number(x.value));
 }
@@ -2369,10 +2370,14 @@ function tradeVisualMoneyHTML(amount){
   return amount>0 ? `<div class="trade-viz-item trade-viz-money">+${amount}€</div>` : '';
 }
 function tradeVisualSideHTML(idx, props, money, side){
-  const items=[...props.map(tradeVisualCardHTML), tradeVisualMoneyHTML(money)].filter(Boolean).join('');
+  const cards=props.map(tradeVisualCardHTML).join('');
+  const moneyHTML=tradeVisualMoneyHTML(money);
   return `<div class="trade-viz-side ${side}" data-side="${side}">
     <div class="trade-viz-player">${tradeVisualNameHTML(idx)}</div>
-    <div class="trade-viz-stack">${items || '<div class="trade-viz-empty">Sin cesiones</div>'}</div>
+    <div class="trade-viz-stack ${moneyHTML?'has-money':''}">
+      <div class="trade-viz-cards">${cards || (!moneyHTML?'<div class="trade-viz-empty">Sin cesiones</div>':'')}</div>
+      ${moneyHTML?`<div class="trade-viz-money-slot">${moneyHTML}</div>`:''}
+    </div>
   </div>`;
 }
 function tradeVisualTitleHTML(prefix,a,b=null){
@@ -2403,24 +2408,35 @@ function animateTradeVisual(root=document){
       item.style.setProperty('--swap-x', dx+'px');
       item.style.setProperty('--swap-y', dy+'px');
     };
-    const stackSlots=(stack,count)=>{
+    const stackSlots=(stack,items)=>{
       const r=stack.getBoundingClientRect();
-      if(count<=0) return [];
-      const cols=Math.min(count,2);
-      const rows=Math.ceil(count/cols);
-      const xGap=Math.min(162,Math.max(92,r.width/Math.max(1,cols)));
+      if(!items.length) return [];
+      const moneyItems=items.filter(item=>item.classList.contains('trade-viz-money'));
+      const cardItems=items.filter(item=>!item.classList.contains('trade-viz-money'));
+      const moneyW=moneyItems.length?Math.min(150,Math.max(112,r.width*.32)):0;
+      const cardW=Math.max(80,r.width-(moneyW?moneyW+12:0));
+      const cols=Math.min(cardItems.length,2);
+      const rows=Math.ceil(cardItems.length/Math.max(1,cols));
+      const xGap=Math.min(162,Math.max(92,cardW/Math.max(1,cols)));
       const yGap=190;
-      return Array.from({length:count},(_,i)=>{
+      const slots=new Map();
+      cardItems.forEach((item,i)=>{
         const row=Math.floor(i/cols);
         const col=i%cols;
-        const usedCols=(row===rows-1 && count%cols) ? count%cols : cols;
-        const x=r.left+r.width/2+(col-(usedCols-1)/2)*xGap;
+        const usedCols=(row===rows-1 && cardItems.length%cols) ? cardItems.length%cols : cols;
+        const x=r.left+cardW/2+(col-(usedCols-1)/2)*xGap;
         const y=r.top+r.height/2+(row-(rows-1)/2)*yGap;
-        return {x,y};
+        slots.set(item,{x,y});
       });
+      moneyItems.forEach((item,i)=>{
+        const x=r.left+r.width-moneyW/2;
+        const y=r.top+r.height/2+(i-(moneyItems.length-1)/2)*70;
+        slots.set(item,{x,y});
+      });
+      return items.map(item=>slots.get(item)||{x:r.left+r.width/2,y:r.top+r.height/2});
     };
-    const fromTargets=stackSlots(to,fromItems.length);
-    const toTargets=stackSlots(from,toItems.length);
+    const fromTargets=stackSlots(to,fromItems);
+    const toTargets=stackSlots(from,toItems);
     fromItems.forEach((item,i)=>setSwapToPoint(item,fromTargets[i]?.x||0,fromTargets[i]?.y||0));
     toItems.forEach((item,i)=>setSwapToPoint(item,toTargets[i]?.x||0,toTargets[i]?.y||0));
   }
@@ -2479,25 +2495,56 @@ function evaluateOffer(offer){
   if(offer.giveMoney>0 && receiverCashBefore>900) receiverNeed += 0.10;
   if(offer.giveMoney>0 && cashRatio>0.48) receiverNeed += 0.10;
   if(senderCashAfter>receiverCashAfter+600) receiverNeed += 0.10;
+  const receiverCompletes=completedColorsAfterOffer(offer,offer.to);
+  const senderCompletes=completedColorsAfterOffer(offer,offer.from);
+  const mutualCompletion=receiverCompletes.length>0 && senderCompletes.length>0;
   // Si el trato entrega grupo completo o posición estratégica al rival, exigir prima.
+  const penalizedColors=new Set();
+  const brokenReceiverColors=new Set();
   for(const id of offer.askProps){
     const t=tiles[id];
     if(t.type==='property'){
-      const g=tiles.filter(x=>x.color===t.color);
-      const senderHas=g.filter(x=>x.owner===offer.from).length;
-      if(senderHas===g.length-1) receiverNeed += receiver.diff==='hard'?0.38:receiver.diff==='medium'?0.26:0.14;
+      if(penalizedColors.has(t.color)) continue;
+      penalizedColors.add(t.color);
+      const g=tiles.map((x,i)=>({t:x,i})).filter(o=>o.t.color===t.color);
+      const senderHas=g.filter(o=>o.t.owner===offer.from).length;
+      const receiverHadComplete=g.length && g.every(o=>o.t.owner===offer.to);
+      const receiverKeepsComplete=g.length && g.every(o=>ownerAfterOffer(offer,o.i)===offer.to);
+      if(receiverHadComplete && !receiverKeepsComplete) brokenReceiverColors.add(t.color);
+      if(senderHas===g.length-1){
+        let penalty=receiver.diff==='hard'?0.38:receiver.diff==='medium'?0.26:0.14;
+        if(mutualCompletion) penalty*=0.18;
+        else if(receiverCompletes.length) penalty*=0.55;
+        receiverNeed += penalty;
+      }
     }
+  }
+  if(brokenReceiverColors.size){
+    let breakPenalty=(receiver.diff==='hard'?0.42:receiver.diff==='medium'?0.32:0.22)*brokenReceiverColors.size;
+    if(mutualCompletion) breakPenalty*=0.62;
+    else if(receiverCompletes.length) breakPenalty*=0.75;
+    receiverNeed += breakPenalty;
   }
   // Si recibe potencial de crecimiento pasivo, baja algo la exigencia.
   const incomingPassive=offer.giveProps.reduce((s,id)=>s+passivePotential(offer.to,id),0);
   if(incomingPassive>350) receiverNeed -= 0.10;
-  receiverNeed=Math.max(0.85,Math.min(1.30,receiverNeed));
+  const strategicGap=Math.abs(toReceiver-toSender);
+  const mutualBalanced=mutualCompletion && strategicGap<=Math.max(140,Math.min(toReceiver,toSender)*0.35);
+  if(mutualCompletion) receiverNeed-=0.12;
+  if(mutualBalanced) receiverNeed=Math.min(receiverNeed,0.98);
+  const receiverNeedCap=brokenReceiverColors.size ? 1.58 : 1.30;
+  receiverNeed=Math.max(0.85,Math.min(receiverNeedCap,receiverNeed));
   const margin=Math.round(toReceiver - toSender*receiverNeed);
+  const acceptThreshold=mutualBalanced ? (receiver.diff==='hard'?-20:receiver.diff==='medium'?-45:-70) : (receiver.diff==='hard'?35:receiver.diff==='medium'?5:-35);
   return {
     ok:true,
-    accept: players[offer.to].human ? null : margin >= (receiver.diff==='hard'?35:receiver.diff==='medium'?5:-35),
+    accept: players[offer.to].human ? null : margin >= acceptThreshold,
     toReceiver,toSender,margin,receiverNeed,
-    html:`Valor para ${players[offer.to].name}: <b>${toReceiver}€</b><br>Valor cedido: <b>${toSender}€</b><br>${players[offer.to].human?`Decide ${players[offer.to].name}.`:(margin>=0?`Puede aceptar. Margen: <b>+${margin}€</b>`:`Probable rechazo. Faltan aprox. <b>${Math.abs(margin)}€</b>`) }`
+    html:`<div class="trade-eval ${margin>=0?'positive':'negative'}">
+      <div class="trade-eval-card"><span>Valor para ${escapeHtml(players[offer.to].name)}</span><b>${toReceiver}€</b></div>
+      <div class="trade-eval-card"><span>Valor cedido</span><b>${toSender}€</b></div>
+      <div class="trade-eval-verdict">${players[offer.to].human?`Decide ${escapeHtml(players[offer.to].name)}.`:(margin>=0?`Puede aceptar · margen +${margin}€`:`Probable rechazo · faltan ${Math.abs(margin)}€`)}</div>
+    </div>`
   };
 }
 
@@ -2561,14 +2608,13 @@ function renderTradeBody(){
 }
 function tradeCheck(name,o,receiverIdx){
   const c=tileCardBarColor(o.t);
-  const price=propTradeValue(receiverIdx,o.i);
   const blocked=!canTradeTile(o.i);
   return `<label class="trade-card ${blocked?'disabled':''}">
     <input type="checkbox" name="${name}" value="${o.i}" ${blocked?'disabled':''}>
     <div class="mini-bar" style="background:${c}"></div>
     <div class="mini-body">
       <div class="mini-name">${escapeHtml(o.t.name)}</div>
-      <div class="mini-price">${price}€</div>
+      <div class="mini-yield">${o.t.price||0}€</div>
       ${blocked?'<div class="small">Vende casas del grupo</div>':(o.t.mortgaged?'<div class="small">Hipotecada</div>':'')}
     </div>
   </label>`;
@@ -2792,8 +2838,10 @@ async function endTurn(){
   hideTilePop();
   hideTurnActions();
   busy=true; render();
-  aiBuild(current);
-  if(!players[current].human) await maybeAITrade(current);
+  if(!players[current].human){
+    aiBuild(current);
+    await maybeAITrade(current);
+  }
   maybeRecordCapital();
   current=nextAlive(current);
   resetTradeBlocksFor(current);
@@ -2880,9 +2928,18 @@ function requestNewGame(){
 
 function showHelp(){
   modal('Reglas rápidas',
-  `<p>Compra propiedades, cobra alquileres y completa grupos de color para construir casas y hoteles.</p>
-  <p>Si caes en una propiedad libre puedes comprarla o abrir subasta; si pertenece a otro jugador, pagas el alquiler correspondiente.</p>
-  <p>Al pasar por Salida cobras 200€; si vas último en patrimonio cobras 350€. El primer impuesto cobra un 30% del capital liquido y el ultimo un 15%; ambos van al Parking gratuito. En la cárcel sales sacando dobles, pagando o tras agotar intentos.</p>`,
+  `<div class="rules-copy">
+    <h4>Objetivo</h4>
+    <p>Compra propiedades, cobra alquileres y deja al resto de jugadores sin capital.</p>
+    <h4>Propiedades</h4>
+    <p>Si caes en una propiedad libre puedes comprarla o mandarla a subasta. Si pertenece a otro jugador, pagas el alquiler. Las propiedades hipotecadas no cobran alquiler.</p>
+    <h4>Grupos y construccion</h4>
+    <p>Cuando tienes todas las calles de un color puedes construir casas y hoteles desde la tarjeta de propiedad. La construccion debe mantenerse equilibrada dentro del grupo.</p>
+    <h4>Subastas e intercambios</h4>
+    <p>Las calles no compradas salen a subasta. Durante tu turno puedes negociar intercambios; no se pueden intercambiar grupos que tengan casas u hoteles.</p>
+    <h4>Salida, cartas y carcel</h4>
+    <p>Al pasar por Salida cobras 200€; si vas ultimo en patrimonio cobras 350€. Las cartas pueden mover fichas, cobrar, pagar o enviarte a la carcel. En la carcel sales pagando o sacando dobles.</p>
+  </div>`,
   [{txt:'Cerrar',fn:closeModal}]);
 }
 
@@ -2894,6 +2951,193 @@ function handleButtonSfxClick(e){
 document.addEventListener('click',handleButtonSfxClick,true);
 document.addEventListener('pointerdown',noteHumanInteraction,true);
 document.addEventListener('keydown',noteHumanInteraction,true);
+
+function syncFancySelect(select){
+  if(!select) return;
+  const root=select.nextElementSibling?.classList?.contains('fancy-select') ? select.nextElementSibling : null;
+  if(!root) return;
+  const current=select.options[select.selectedIndex];
+  const btn=root.querySelector('.fancy-select-button');
+  const list=root.querySelector('.fancy-select-list');
+  if(btn) btn.textContent=current?.textContent || '';
+  if(list){
+    list.querySelectorAll('.fancy-select-option').forEach(opt=>{
+      opt.classList.toggle('selected', opt.dataset.value===select.value);
+    });
+  }
+}
+
+let boardPickerIndex=0;
+function boardThemeKeys(){
+  const preferred=['toledo','portal','fallout'];
+  const keys=Object.keys(BOARD_THEMES||{});
+  return preferred.filter(k=>keys.includes(k)).concat(keys.filter(k=>!preferred.includes(k)));
+}
+function boardMiniPath(key){
+  return `src/common/assets/miniboards/${key}.png`;
+}
+function renderBoardSelection(){
+  const overlay=document.getElementById('boardSelectionOverlay');
+  if(!overlay) return;
+  const keys=boardThemeKeys();
+  if(!keys.length) return;
+  boardPickerIndex=(boardPickerIndex+keys.length)%keys.length;
+  const selectedKey=keys[boardPickerIndex];
+  const theme=BOARD_THEMES[selectedKey]||{};
+  const stage=overlay.querySelector('.board-selection-stage');
+  if(stage?.dataset.boards!==keys.join('|')){
+    stage.dataset.boards=keys.join('|');
+    stage.innerHTML=keys.map(key=>`<button class="board-choice-card" type="button" data-board="${key}">
+      <img src="${boardMiniPath(key)}" alt="${escapeHtml(BOARD_THEMES[key]?.name||key)}">
+    </button>`).join('');
+  }
+  stage?.querySelectorAll('.board-choice-card').forEach((card,i)=>{
+    const offset=i-boardPickerIndex;
+    const wrapped=offset>keys.length/2 ? offset-keys.length : (offset<-keys.length/2 ? offset+keys.length : offset);
+    const visible=Math.abs(wrapped)<=1;
+    const pos=wrapped===0?'center':(wrapped<0?'left':'right');
+    card.className=`board-choice-card ${pos} ${visible?'visible':'hidden'}`;
+    card.onclick=()=> wrapped===0 ? chooseBoardSelection() : shiftBoardSelection(wrapped);
+  });
+  overlay.querySelector('.board-selection-name').textContent=theme.name||selectedKey;
+  overlay.querySelector('.board-selection-desc').textContent=theme.preview||theme.subtitle||'';
+  const select=document.getElementById('setupBoardTheme');
+  if(select){
+    select.value=selectedKey;
+    syncFancySelect(select);
+  }
+  applyBoardTheme(selectedKey,true);
+}
+function shiftBoardSelection(delta){
+  const keys=boardThemeKeys();
+  if(!keys.length) return;
+  boardPickerIndex=(boardPickerIndex+delta+keys.length)%keys.length;
+  renderBoardSelection();
+}
+function openBoardSelection(){
+  const keys=boardThemeKeys();
+  if(!keys.length) return;
+  let overlay=document.getElementById('boardSelectionOverlay');
+  if(!overlay){
+    overlay=document.createElement('div');
+    overlay.id='boardSelectionOverlay';
+    overlay.className='board-selection-overlay';
+    overlay.tabIndex=-1;
+    overlay.innerHTML=`<div class="board-selection-window">
+      <button class="board-selection-close" type="button" onclick="closeBoardSelection(false)" aria-label="Cerrar">×</button>
+      <h3>Selección de tablero</h3>
+      <div class="board-selection-stage"></div>
+      <div class="board-selection-meta">
+        <button type="button" class="board-selection-arrow" onclick="shiftBoardSelection(-1)" aria-label="Anterior">‹</button>
+        <div><b class="board-selection-name"></b><p class="board-selection-desc"></p></div>
+        <button type="button" class="board-selection-arrow" onclick="shiftBoardSelection(1)" aria-label="Siguiente">›</button>
+      </div>
+      <button type="button" class="board-selection-pick" onclick="chooseBoardSelection()">Elegir tablero</button>
+    </div>`;
+    document.getElementById('setupOverlay')?.appendChild(overlay);
+  }
+  boardPickerIndex=Math.max(0,keys.indexOf(getSetupThemeKey()));
+  renderBoardSelection();
+  overlay.classList.remove('closing');
+  requestAnimationFrame(()=>{
+    overlay.classList.add('show');
+    overlay.focus({preventScroll:true});
+  });
+}
+function chooseBoardSelection(){
+  const keys=boardThemeKeys();
+  const key=keys[boardPickerIndex]||getSetupThemeKey();
+  const select=document.getElementById('setupBoardTheme');
+  if(select){
+    select.value=key;
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+    syncFancySelect(select);
+  }
+  closeBoardSelection(true);
+}
+function closeBoardSelection(keepSelection=true){
+  const overlay=document.getElementById('boardSelectionOverlay');
+  if(!overlay) return;
+  if(!keepSelection) previewSetupTheme();
+  overlay.classList.add('closing');
+  overlay.classList.remove('show');
+  setTimeout(()=>overlay.remove(),280);
+}
+function closeFancySelect(root){
+  root?.classList.remove('open');
+  root?.querySelector('.fancy-select-button')?.setAttribute('aria-expanded','false');
+}
+function enhanceFancySelect(select){
+  if(!select || select.dataset.fancySelect==='1') return;
+  const root=document.createElement('div');
+  root.className='fancy-select';
+  if(select.id==='setupBoardTheme') root.classList.add('board-picker-trigger');
+  const btn=document.createElement('button');
+  btn.type='button';
+  btn.className='fancy-select-button';
+  btn.disabled=select.disabled;
+  btn.setAttribute('aria-haspopup','listbox');
+  btn.setAttribute('aria-expanded','false');
+  const list=document.createElement('div');
+  list.className='fancy-select-list';
+  list.setAttribute('role','listbox');
+  [...select.options].forEach(option=>{
+    const item=document.createElement('button');
+    item.type='button';
+    item.className='fancy-select-option';
+    item.dataset.value=option.value;
+    item.textContent=option.textContent;
+    item.onclick=()=>{
+      if(select.disabled) return;
+      select.value=option.value;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      closeFancySelect(root);
+    };
+    list.appendChild(item);
+  });
+  btn.onclick=e=>{
+    e.stopPropagation();
+    if(select.id==='setupBoardTheme'){
+      openBoardSelection();
+      return;
+    }
+    if(select.disabled) return;
+    document.querySelectorAll('.fancy-select.open').forEach(open=>{ if(open!==root) closeFancySelect(open); });
+    const open=!root.classList.contains('open');
+    root.classList.toggle('open',open);
+    btn.setAttribute('aria-expanded',String(open));
+  };
+  root.append(btn,list);
+  select.classList.add('fancy-native-select');
+  select.dataset.fancySelect='1';
+  select.insertAdjacentElement('afterend',root);
+  select.addEventListener('change',()=>syncFancySelect(select));
+  syncFancySelect(select);
+}
+function handleBoardSelectionKey(e){
+  const overlay=document.getElementById('boardSelectionOverlay');
+  if(!overlay?.classList.contains('show')) return;
+  if(e.key==='ArrowLeft'){
+    e.preventDefault();
+    shiftBoardSelection(-1);
+  }else if(e.key==='ArrowRight'){
+    e.preventDefault();
+    shiftBoardSelection(1);
+  }else if(e.key==='Enter'){
+    e.preventDefault();
+    chooseBoardSelection();
+  }else if(e.key==='Escape'){
+    e.preventDefault();
+    closeBoardSelection(false);
+  }
+}
+function initFancySetupSelects(){
+  document.querySelectorAll('#setupOverlay select').forEach(enhanceFancySelect);
+  document.addEventListener('pointerdown',e=>{
+    if(!e.target.closest('.fancy-select')) document.querySelectorAll('.fancy-select.open').forEach(closeFancySelect);
+  });
+  document.addEventListener('keydown',handleBoardSelectionKey);
+}
 
 function closeAudioMenuSmooth(menu=document.querySelector('.audio-menu[open]')){
   if(!menu || menu.classList.contains('closing')) return;
@@ -2912,5 +3156,6 @@ function initAudioMenu(){
   });
 }
 initAudioMenu();
+initFancySetupSelects();
 
 showSetup();

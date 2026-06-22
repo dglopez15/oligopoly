@@ -47,7 +47,6 @@
       <div class="setup-field setup-name-row" data-player="3"><label>Jugador 4</label><div class="setup-player-controls"><input id="setupP3Name" value="IA 3"><select id="setupP3Type"><option value="ai" selected>IA</option><option value="human">Humano local</option></select></div></div>
       </div>
     </section>
-    <div id="setupThemePreview" class="setup-theme-preview"></div>
     <div class="setup-actions">
       <button class="primary" onclick="startConfiguredGame()">Empezar partida</button>
     </div>
@@ -68,7 +67,6 @@
       <label>Musica <input id="musicVol" type="range" min="0" max="100" value="35" oninput="updateAudioVolumes()"><span id="musicVolLabel">35</span></label>
       <label>IA <select id="difficulty"><option value="easy">Sencilla</option><option value="medium" selected>Media</option><option value="hard">Avanzada</option></select></label>
       <button class="settings-action" onclick="toggleFullscreen()">Pantalla completa</button>
-      <button class="settings-action" onclick="downloadMatchStatsCsv()">Exportar CSV stats</button>
     </div>
   </details>
 </nav>
@@ -104,29 +102,6 @@
 </main>
 
 <aside class="side">
-  <section class="panel">
-    <h2>Turno</h2>
-    <div id="turnInfo" class="help"></div>
-    <div class="actions">
-      <button id="rollBtn" class="primary" onclick="rollDice()">Tirar dados</button>
-      <button id="buyBtn" class="good" onclick="buyCurrent()" disabled>Comprar</button>
-      <button id="auctionBtn" onclick="auctionCurrent()" disabled>Subastar</button>
-      <button id="endBtn" onclick="endTurn()" disabled>Terminar turno</button>
-    </div>
-    <div class="small" style="margin-top:8px">Los dados grandes del centro también sirven para tirar.</div>
-  </section>
-
-  <section class="panel">
-    <h2>Jugadores</h2>
-    <div id="playersList" class="players-list"></div>
-  </section>
-
-  <section class="panel">
-    <h2>Construir</h2>
-    <div class="small">Solo en grupos completos. Casas equilibradas. 5 casas = hotel.</div>
-    <div id="buildList" class="props" style="margin-top:8px"></div>
-  </section>
-
   <section class="panel">
     <h2>Capital</h2>
     <svg id="capitalChart" viewBox="0 0 360 280" width="100%" height="280" style="margin-top:4px;background:#0c0f14;border:1px solid #2d3442;border-radius:14px"></svg>

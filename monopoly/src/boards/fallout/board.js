@@ -18,7 +18,7 @@
 06. Vertibird de la Hermandad
 07. Granja Abernathy
 08. V.A.T.S
-09. Autocine Starlightf
+09. Autocine Starlight
 10. Cooperativa Sunshine Tidings
 11. Prisión / visitas
 12. Comisaría de Cambridge
@@ -57,12 +57,11 @@
     buttonSound: "src/boards/fallout/assets/music/button.wav",
     bodyClass: "theme-fallout",
     playerColors: ["#71e31f", "#ea1e1e", "#58d7ff", "#f3edab"],
-    activeTokenGlow: "#b7ff62",
+    accentColor: "#7cff4f",
+    buttonTextOnAccent: "#061108",
     cardBg: "#0b1b0d",
-    cardBorder: "#7cff4f",
     pageBg: "#061108",
     pageBgGlow: "#12391b",
-    cardAccent: "#7cff4f",
     winColor: "#b7ff62",
     loseColor: "#f06a4d",
     diceBg: "#102816",
